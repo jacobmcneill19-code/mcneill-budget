@@ -98,6 +98,29 @@ async function run(force) {
       log.push(['over', sec, await once(`over:${F.i}:${sec}`, () => send(DEV, 'over', `${sec} is over budget`, `${money(v)} spent this fortnight – ${money(v - b)} over the ${money(b)} budget.`, 'over-' + sec))]);
     }
   }
+  // 5. Pay-day transfers (8am) – to the phones of whoever is paid today
+  if (now.hour === 8 || force === 'transfers') {
+    const dayInFn = today - F.start; const who = dayInFn === 0 ? 'Jacob' : dayInFn === 7 ? 'Cass' : (force === 'transfers' ? 'Jacob' : null);
+    const rows = (H.split && H.split.rows) || [];
+    if (who && rows.length) {
+      const lines = rows.filter(r => !r.left).map(r => ({ a: r.a.replace(' account', ''), v: who === 'Jacob' ? r.j : r.c })).filter(x => x.v > 0);
+      const mine = DEV.filter(d => (d.name || '').toLowerCase() === who.toLowerCase() || (d.email || '').toLowerCase().includes(who.toLowerCase()));
+      if (lines.length) log.push(['transfers', who, await once(`transfers:${now.ymd}`, () => send(mine, 'transfers', `${who}'s pay day – transfers to do`, lines.map(l => `${money(l.v)} → ${l.a}`).join(', ') + '. Tick them off in Tally.', 'transfers'))]);
+    }
+  }
+  // 6. Car reminders (8am) – 7 days before something is due
+  if (now.hour === 8 || force === 'car') {
+    const C = H.car; if (C && Array.isArray(C.items)) {
+      const kmYear = +C.kmYear || 7500; const odo = (+C.odo || 0) + Math.max(0, today - dnum(C.odoDate || now.ymd)) * kmYear / 365;
+      for (const it of C.items) {
+        const dates = [];
+        if (it.everyMo && it.lastDate) dates.push(addMonths(dnum(it.lastDate), it.everyMo));
+        if (it.everyKm && it.lastKm !== '' && it.lastKm != null) dates.push(today + Math.round(((+it.lastKm + it.everyKm) - odo) / (kmYear / 365)));
+        if (!dates.length) continue; const due = Math.min(...dates);
+        if (due - today === 7 || (force === 'car' && due - today <= 7)) log.push(['car', it.name, await once(`car:${it.id}:${ymdOf(due)}`, () => send(DEV, 'car', `Car: ${it.name} due soon`, `${C.name || 'The car'} – ${it.name} is due around ${niceDay(due)}.`, 'car-' + it.id))]);
+      }
+    }
+  }
   // keep the last 60 days of keys
   const cutoff = Date.now() - 60 * 86400000; Object.keys(sent).forEach(k => { if (sent[k] < cutoff) delete sent[k]; });
   await stateRef.set({ sent, lastRun: admin.firestore.FieldValue.serverTimestamp() });
