@@ -268,6 +268,8 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 }
 tr.sec td{padding-right:10px!important}
 .loanline b{font:700 20px system-ui,sans-serif}
+a{color:var(--accent);font-weight:600}
+.btn{background:var(--bg);color:var(--ink)}
 
 </style>
 </head>
@@ -471,7 +473,7 @@ tr.sec td{padding-right:10px!important}
 </div>
 
 <div class="wrap page" id="pgAcct" hidden>
-  <header class="apphead"><div><div class="hello">Settings</div><h1>Account</h1></div></header>
+  <header class="backbar"><button class="backbtn" type="button" data-go="more" aria-label="Back">‹</button><h1>Account</h1></header>
   <div class="card">
     <div class="profile"><span class="avatar" style="display:inline-flex;align-items:center;justify-content:center"><span class="avInit">•</span></span><div><b class="hiName">—</b><span class="note" id="who"></span></div></div>
   </div>
@@ -495,7 +497,7 @@ tr.sec td{padding-right:10px!important}
   <button data-pg="budget"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg><span>Budget</span></button>
   <button class="fab" id="fab" type="button" aria-label="Add"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></button>
   <button data-pg="me" id="meTab" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span id="meTabLabel">My budget</span></button>
-  <button data-pg="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg><span>Account</span></button>
+  <button data-pg="more"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><span>More</span></button>
 </nav>
 <div class="sheet" id="addSheet" hidden>
   <div class="sheetbg" data-close></div>
@@ -854,7 +856,8 @@ window.startPersonal=function(opts){
 import { firebaseConfig, HOUSEHOLD_ID } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, updatePassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, getDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initExtras } from './extras.js';
 
 const $ = id => document.getElementById(id);
 const show = id => ['signin','pwchange','loading','app'].forEach(x => $(x).hidden = x !== id);
@@ -882,7 +885,9 @@ const setSync = t => document.querySelectorAll('.sync').forEach(s => {
   if (ok) { s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); }
 });
 
+let whatIfOn = false, wiItems = null, extras = null;
 window.__budgetPersist = items => {
+  if (whatIfOn) { wiItems = items; setSync('What-if – not saved'); return; }
   clearTimeout(timer); setSync('Saving…');
   timer = setTimeout(async () => {
     const payload = JSON.stringify(items); lastWritten = payload;
@@ -900,6 +905,8 @@ function startListening() {
     const data = snap.exists() ? snap.data() : null;
     const items = data && Array.isArray(data.items) && data.items.length ? data.items : null;
     householdItems = items; people = (data && data.people) || {};
+    if (extras) extras.onHousehold(data || {});
+    if (started && firstName() !== lastNames) applyNames();
     if (!started) {
       const u = auth.currentUser;
       const usesPassword = u && (u.providerData || []).some(pd => pd.providerId === 'password');
@@ -907,10 +914,10 @@ function startListening() {
       started = true;
       window.__budgetInitial = items || null;
       window.startBudget();
-      show('app'); setSync('All changes saved'); setupPages();
+      show('app'); setSync('All changes saved'); setupPages(); startExtras(data || {});
       return;
     }
-    if (snap.metadata.hasPendingWrites || !items) return;
+    if (snap.metadata.hasPendingWrites || !items || whatIfOn) return;
     if (JSON.stringify(items) === lastWritten) return;
     window.__budgetApplyRemote(items);
     setSync('Updated' + (data.updatedBy ? ' by ' + data.updatedBy : ''));
@@ -939,6 +946,7 @@ function personalFromHousehold() {
 }
 let payTimer = null;
 function pushPayToHousehold(fortnightPay) {
+  if (whatIfOn) return;
   clearTimeout(payTimer);
   payTimer = setTimeout(() => {
     if (!householdItems || firstName() === 'My') return;
@@ -984,21 +992,30 @@ function startPersonalSync() {
   });
 }
 const PAGES = { house: 'pgHouse', budget: 'pgBudget', me: 'pgMe', acct: 'pgAcct' };
+const pageHooks = [];
+const tabOf = pg => ['house', 'budget', 'me'].includes(pg) ? pg : 'more';
 function go(pg, push) {
   if (!PAGES[pg]) pg = 'house';
   Object.entries(PAGES).forEach(([k, id]) => $(id).hidden = k !== pg);
-  document.querySelectorAll('#tabbar button[data-pg]').forEach(b => { const on = b.dataset.pg === pg; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#tabbar button[data-pg]').forEach(b => { const on = b.dataset.pg === tabOf(pg); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (pg === 'me') startPersonalSync();
+  pageHooks.forEach(f => { try { f(pg); } catch (e) { console.error(e); } });
   if (pg === 'house' || pg === 'budget') window.dispatchEvent(new Event('resize'));
   if (push && location.hash !== '#' + pg) history.pushState(null, '', '#' + pg);
   window.scrollTo(0, 0);
 }
-function setupPages() {
-  const n = firstName();
+let lastNames = '';
+function applyNames() {
+  const n = firstName(); lastNames = n;
   $('meTabLabel').textContent = n === 'My' ? 'Mine' : n;
-  $('meTab').hidden = false;
+  const t = $('meTitle'); if (t) t.textContent = n === 'My' ? 'My budget' : n + '\'s budget';
   document.querySelectorAll('.hiName').forEach(x => x.textContent = n === 'My' ? 'there' : n);
   document.querySelectorAll('.avInit').forEach(x => x.textContent = (n === 'My' ? (auth.currentUser.email || '?') : n).charAt(0).toUpperCase());
+}
+function setupPages() {
+  const n = firstName();
+  $('meTab').hidden = false;
+  applyNames();
   document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, true));
   const sheet = $('addSheet');
   const openSheet = () => { $('sheetChoices').hidden = false; $('houseAddForm').hidden = true; $('sheetTitle').textContent = 'Add'; sheet.hidden = false; $('fabMe').focus(); };
@@ -1016,6 +1033,49 @@ function setupPages() {
   $('printMe').onclick = () => { go('me', true); setTimeout(() => window.print(), 900); };
   window.addEventListener('popstate', () => go(location.hash.slice(1)));
   go(location.hash.slice(1));
+}
+function confirmSheet(title, text, okLabel) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'sheet';
+    d.innerHTML = '<div class="sheetbg"></div><div class="sheetbody" role="alertdialog" aria-modal="true"><div class="grab"></div><h2 style="margin:0 0 8px"></h2><p class="note" style="font-size:14px;margin:0 0 16px"></p><div style="display:flex;gap:8px"><button class="primary" type="button" style="margin:0"></button><button class="btn" type="button">Cancel</button></div></div>';
+    d.querySelector('h2').textContent = title; d.querySelector('p').textContent = text; const [ok, no] = d.querySelectorAll('button'); ok.textContent = okLabel || 'OK';
+    const done = v => { d.remove(); document.removeEventListener('keydown', esc); res(v); }; const esc = e => { if (e.key === 'Escape') done(false); };
+    ok.onclick = () => done(true); no.onclick = () => done(false); d.querySelector('.sheetbg').onclick = () => done(false); document.addEventListener('keydown', esc);
+    document.body.appendChild(d); ok.focus();
+  });
+}
+async function fixPersonalPay() {
+  const meRef = doc(db, 'personal', auth.currentUser.uid); const snap = await getDoc(meRef);
+  const fresh = personalFromHousehold()[0]; if (!fresh || !fresh.v) return;
+  let items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : null;
+  if (!items) return;
+  const pay = items.find(i => i.s === 'Income' && i.n === 'Take-home pay') || items.find(i => i.s === 'Income');
+  if (pay && (+pay.v || 0) > 0) return;
+  if (pay) Object.assign(pay, { v: fresh.v, amt: fresh.v, freq: 'fortnight', on: true }); else items.unshift(fresh);
+  await setDoc(meRef, { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true });
+  if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items)));
+}
+function startExtras(data) {
+  try {
+    extras = initExtras({
+      db, auth, HOUSEHOLD_ID, fs: { doc, setDoc, getDoc, getDocs, collection, onSnapshot, serverTimestamp },
+      go, setSync, firstName, applyNames, signOut: () => signOut(auth), confirm: confirmSheet,
+      registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f),
+      getHouseholdItems: () => householdItems,
+      applyHouseholdItems: items => { householdItems = items; lastWritten = JSON.stringify(items); window.__budgetApplyRemote(JSON.parse(JSON.stringify(items))); },
+      getPersonal: async () => { const sn = await getDoc(doc(db, 'personal', auth.currentUser.uid)); return sn.exists() ? sn.data().items : null; },
+      setPersonal: async items => { await setDoc(doc(db, 'personal', auth.currentUser.uid), { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items))); },
+      fixPersonalPay,
+      whatIf: {
+        active: () => whatIfOn,
+        start: () => { whatIfOn = true; wiItems = null; setSync('What-if – not saved'); },
+        keep: () => { whatIfOn = false; if (wiItems) window.__budgetPersist(wiItems); else setSync('All changes saved'); wiItems = null; },
+        discard: () => { whatIfOn = false; wiItems = null; if (householdItems) window.__budgetApplyRemote(JSON.parse(JSON.stringify(householdItems))); setSync('All changes saved'); }
+      }
+    });
+    extras.onHousehold(data);
+    const h = location.hash.slice(1); if (PAGES[h]) go(h);
+  } catch (e) { console.error('extras failed', e); }
 }
 window.__seedHousehold = (items, peopleMap) => setDoc(ref, { items, people: peopleMap, updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null }, { merge: true });
 
