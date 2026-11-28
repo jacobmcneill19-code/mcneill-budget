@@ -1,12 +1,12 @@
 {
-  "name": "McNeill Household Budget",
-  "short_name": "McNeill Budget",
-  "description": "Household and personal budgets for Jacob and Cass.",
+  "name": "Tally – McNeill household budget",
+  "short_name": "Tally",
+  "description": "Tally: household and personal budgets for Jacob and Cass.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f2f3f8",
-  "theme_color": "#4f46e5",
+  "theme_color": "#065f46",
   "icons": [
     {
       "src": "icons/icon-192.png",
