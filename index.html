@@ -77,6 +77,10 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
 .sticky{position:sticky;left:0;background:var(--panel);z-index:1}
 @media (max-width:600px){
+  select.freq{font-size:12px;padding:3px 2px}
+  .amtbox{flex-direction:column;align-items:flex-end;gap:2px}
+  .amtbox input[type=number]{width:96px}
+  #meTbody .nm{word-break:normal;overflow-wrap:anywhere}
   body{font-size:14px}
   .wrap{padding:16px 12px 40px}
   h1{font-size:22px}
@@ -116,6 +120,14 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 .bars .amt{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .private{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 18px}
 .private svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.formgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
+.formgrid label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+.formgrid input,.formgrid select,select.freq{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;max-width:none;text-align:left}
+select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
+.formgrid .primary{margin:0}
+.amtbox{display:flex;gap:6px;align-items:center;justify-content:flex-end}
+.amtbox input[type=number]{width:110px}
+.paynote{font-size:13px;color:var(--muted);margin-top:8px}
 .acctrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
 .acctrow:last-child{border-bottom:0}
 @media print{.tabbar,.toolbar,.del,.add,.btn{display:none!important}#app{padding-bottom:0}.card,.tile{break-inside:avoid}body{background:#fff}}
@@ -235,7 +247,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
       <button data-p="month">Per month</button>
       <button data-p="year">Per year</button>
     </span>
-    <button class="btn" id="meRefresh" title="Copy your pay and household share from the household budget">Update from household</button>
+    <button class="btn" id="meRefresh" title="Copy your share of the household budget">Update household share</button>
     <span class="note sync"></span>
   </div>
   <div id="meLoading" class="note">Loading your budget…</div>
@@ -246,14 +258,33 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
       <div class="tile"><div class="lab">Left over</div><div class="big" id="meLeft">—</div></div>
     </div>
     <div class="card">
+      <h2>Your pay</h2>
+      <div class="formgrid">
+        <div><label for="mePay">Take-home pay (after tax)</label><input id="mePay" type="number" inputmode="decimal" step="0.01" min="0"></div>
+        <div><label for="mePayFreq">Paid</label><select id="mePayFreq"></select></div>
+      </div>
+      <p class="paynote" id="mePayNote"></p>
+    </div>
+    <div class="card">
+      <h2>Add an expense</h2>
+      <form class="formgrid" id="meAddForm">
+        <div style="grid-column:1/-1"><label for="meAddName">What is it?</label><input id="meAddName" type="text" placeholder="e.g. Gym membership" required></div>
+        <div><label for="meAddAmt">Amount</label><input id="meAddAmt" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+        <div><label for="meAddFreq">How often</label><select id="meAddFreq"></select></div>
+        <div><label for="meAddSec">Type</label><select id="meAddSec"><option>Personal</option><option>Bills</option><option>Savings</option><option>Other</option></select></div>
+        <div><button class="primary" type="submit">Add expense</button></div>
+      </form>
+      <p class="paynote" id="meAddMsg"></p>
+    </div>
+    <div class="card">
       <h2>Where your pay goes</h2>
       <div class="bars" id="meBars"></div>
     </div>
     <div class="card">
       <h2>Budget by item</h2>
-      <p class="note" style="margin-top:-6px">Amounts are per fortnight. Untick a line to leave it out. "Transfers to household accounts" is your share of the household budget; tap <b>Update from household</b> to refresh it after household changes.</p>
+      <p class="note" style="margin-top:-6px">Change any amount or how often it's paid – totals are worked out per fortnight. Untick a line to leave it out, or tap ✕ to delete it. "Transfers to household accounts" is your share of the household budget; tap <b>Update household share</b> to refresh it after household changes.</p>
       <table>
-        <thead><tr><th style="width:28px"></th><th>Item</th><th class="n">Per fortnight</th><th class="n hideNarrow" id="meAlt">Per year</th><th style="width:24px"></th></tr></thead>
+        <thead><tr><th style="width:28px"></th><th>Item</th><th class="n">Amount &amp; how often</th><th class="n hideNarrow" id="meAlt">Per fortnight</th><th style="width:24px"></th></tr></thead>
         <tbody id="meTbody"></tbody>
       </table>
     </div>
@@ -470,6 +501,12 @@ window.startPersonal=function(opts){
   const el=id=>document.getElementById(id);
   const SECS=['Income','Household','Personal','Bills','Savings','Other'];
   const COL={Household:'var(--c1)',Personal:'var(--c2)',Bills:'var(--c5)',Savings:'var(--c3)',Other:'var(--c8)'};
+  const FREQ=[['week','Weekly',2],['fortnight','Fortnightly',1],['month','Monthly',12/26],['quarter','Quarterly',4/26],['year','Yearly',1/26]];
+  const F=Object.fromEntries(FREQ.map(f=>[f[0],f[2]]));
+  const norm=i=>{if(!i.freq||!(i.freq in F)){i.freq='fortnight';i.amt=+i.v||0;}if(i.amt===undefined)i.amt=(+i.v||0)/F[i.freq];return i;};
+  const setAmt=(i,a,f)=>{i.amt=a;i.freq=f;i.v=Math.round(a*F[f]*100)/100;};
+  const freqSelect=(sel,val)=>{sel.replaceChildren(...FREQ.map(f=>{const o=document.createElement('option');o.value=f[0];o.textContent=f[1];if(f[0]===val)o.selected=true;return o;}));};
+  opts.items.forEach(norm);
   const P={items:opts.items,period:'fortnight',pending:false};
   const mult=()=>P.period==='fortnight'?1:P.period==='month'?26/12:26;
   const fmt=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -480,7 +517,7 @@ window.startPersonal=function(opts){
     const T=totals(),m=mult();
     el('meInc').textContent=fmt(T.inc*m);el('meOut').textContent=fmt(T.out*m);
     const l=el('meLeft');l.textContent=fmt(T.left*m);l.className='big '+(T.left>=0?'good':'bad');
-    el('meAlt').textContent=P.period==='fortnight'?'Per year':P.period==='month'?'Per month':'Per year';
+    el('meAlt').textContent=P.period==='fortnight'?'Per fortnight':P.period==='month'?'Per month':'Per year';
     const b=el('meBars');b.replaceChildren();
     const rows=SECS.filter(s=>s!=='Income').map(s=>[s,on().filter(i=>i.s===s).reduce((a,i)=>a+(+i.v||0),0),COL[s]]).filter(r=>r[1]);
     rows.push(['Left over',T.left,'var(--good)']);
@@ -492,9 +529,12 @@ window.startPersonal=function(opts){
       const x=document.createElement('span');x.className='amt';x.textContent=fmt(v*m)+(T.inc>0?' · '+Math.round(v/T.inc*100)+'%':'');if(v<0)x.style.color='var(--bad)';
       r.append(a,t,x);b.appendChild(r);
     });
-    document.querySelectorAll('#meTbody .alt').forEach(td=>{const i=P.items[+td.dataset.i];td.textContent=fmt((+i.v||0)*(P.period==='fortnight'?26:mult()));});
+    document.querySelectorAll('#meTbody .alt').forEach(td=>{const i=P.items[+td.dataset.i];td.textContent=fmt((+i.v||0)*m);});
+    const pay=payItem();if(pay&&document.activeElement!==el('mePay')){el('mePay').value=(+pay.amt||0).toFixed(2);el('mePayFreq').value=pay.freq;}
+    el('mePayNote').textContent=pay?('That\'s '+fmt(pay.v)+' a fortnight, '+fmt(pay.v*26/12)+' a month or '+fmt(pay.v*26)+' a year.'+(P.items.filter(i=>i.s==='Income').length>1?' Other income is listed under Income below.':'')):'';
     document.querySelectorAll('#meTbody .secsum').forEach(sp=>{sp.textContent=fmt(on().filter(i=>i.s===sp.dataset.s).reduce((a,i)=>a+(+i.v||0),0));});
   }
+  function payItem(){let p=P.items.find(i=>i.s==='Income'&&i.n==='Take-home pay')||P.items.find(i=>i.s==='Income');return p;}
   function renderTable(){
     const tb=el('meTbody');tb.replaceChildren();
     const secs=SECS.filter(s=>s==='Income'||s==='Personal'||s==='Savings'||P.items.some(i=>i.s===s));
@@ -508,26 +548,41 @@ window.startPersonal=function(opts){
         const c1=document.createElement('td');const nm=document.createElement('span');nm.className='nm';nm.contentEditable='true';nm.textContent=i.n;
         nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur();}};nm.onblur=()=>{const t=nm.textContent.trim();if(t&&t!==i.n){i.n=t;save();}};c1.appendChild(nm);
         if(i.note){const n=document.createElement('div');n.className='note';n.textContent=i.note;c1.appendChild(n);}
-        const c2=document.createElement('td');c2.className='n';const inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.inputMode='decimal';inp.value=(+i.v||0).toFixed(2);inp.setAttribute('aria-label',i.n+' per fortnight');
-        inp.oninput=()=>{i.v=parseFloat(inp.value)||0;drawTop();save();};inp.onblur=()=>{inp.value=(+i.v||0).toFixed(2);};c2.appendChild(inp);
+        const c2=document.createElement('td');c2.className='n';const inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.min='0';inp.inputMode='decimal';inp.value=(+i.amt||0).toFixed(2);inp.setAttribute('aria-label',i.n+' amount');
+        inp.oninput=()=>{setAmt(i,parseFloat(inp.value)||0,i.freq);drawTop();save();};inp.onblur=()=>{inp.value=(+i.amt||0).toFixed(2);};c2.appendChild(inp);
+        const fs=document.createElement('select');fs.className='freq';fs.setAttribute('aria-label','How often '+i.n+' is paid');freqSelect(fs,i.freq);
+        fs.onchange=()=>{setAmt(i,+i.amt||0,fs.value);drawTop();save();};const box=document.createElement('div');box.className='amtbox';box.append(inp,fs);c2.replaceChildren(box);
         const c3=document.createElement('td');c3.className='n hideNarrow alt';c3.dataset.i=idx;
         const c4=document.createElement('td');const d=document.createElement('button');d.className='del';d.textContent='✕';d.title='Remove line';d.setAttribute('aria-label','Remove '+i.n);
         d.onclick=()=>{P.items.splice(idx,1);renderTable();drawTop();save();};c4.appendChild(d);
         tr.append(c0,c1,c2,c3,c4);tb.appendChild(tr);
       });
       const ar=document.createElement('tr');const ad=document.createElement('td');ad.colSpan=5;const ab=document.createElement('button');ab.className='add';ab.textContent='+ Add a line to '+s;
-      ab.onclick=()=>{P.items.push({s,n:'New item',v:0,on:true});renderTable();drawTop();save();const all=document.querySelectorAll('#meTbody .nm');const last=[...all].filter(x=>x.textContent==='New item').pop();if(last){last.focus();document.getSelection().selectAllChildren(last);}};
+      ab.onclick=()=>{P.items.push({s,n:'New item',v:0,amt:0,freq:'fortnight',on:true});renderTable();drawTop();save();const all=document.querySelectorAll('#meTbody .nm');const last=[...all].filter(x=>x.textContent==='New item').pop();if(last){last.focus();document.getSelection().selectAllChildren(last);}};
       ad.appendChild(ab);ar.appendChild(ad);tb.appendChild(ar);
     });
   }
   el('mePeriod').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.period=b.dataset.p;el('mePeriod').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawTop();});
   el('meRefresh').onclick=()=>{
     const fresh=opts.fromHousehold();if(!fresh)return;
-    ['Take-home pay','Transfers to household accounts'].forEach(n=>{const f=fresh.find(x=>x.n===n);const cur=P.items.find(x=>x.n===n);if(cur)cur.v=f.v;else P.items.unshift(f);});
+    const f=fresh.find(x=>x.n==='Transfers to household accounts');let cur=P.items.find(x=>x.n===f.n);
+    if(cur)setAmt(cur,f.v,'fortnight');else{norm(f);P.items.splice(1,0,f);}
     renderTable();drawTop();save();
   };
+  freqSelect(el('mePayFreq'),'fortnight');freqSelect(el('meAddFreq'),'month');
+  const payChanged=()=>{let p=payItem();if(!p){p=norm({s:'Income',n:'Take-home pay',v:0,on:true});P.items.unshift(p);renderTable();}
+    setAmt(p,parseFloat(el('mePay').value)||0,el('mePayFreq').value);
+    const row=[...document.querySelectorAll('#meTbody tr')].find(r=>r.querySelector('.nm')&&r.querySelector('.nm').textContent===p.n);
+    if(row){row.querySelector('input[type=number]').value=(+p.amt).toFixed(2);row.querySelector('select.freq').value=p.freq;}
+    drawTop();save();};
+  el('mePay').oninput=payChanged;el('mePayFreq').onchange=payChanged;el('mePay').onblur=()=>{const p=payItem();if(p)el('mePay').value=(+p.amt||0).toFixed(2);};
+  el('meAddForm').onsubmit=e=>{e.preventDefault();
+    const n=el('meAddName').value.trim(),a=parseFloat(el('meAddAmt').value);if(!n||!(a>=0))return;
+    const it={s:el('meAddSec').value,n,on:true};setAmt(it,a,el('meAddFreq').value);P.items.push(it);
+    renderTable();drawTop();save();
+    el('meAddMsg').textContent='Added '+n+' – '+fmt(it.v)+' a fortnight.';el('meAddName').value='';el('meAddAmt').value='';el('meAddName').focus();};
   el('meTbody').addEventListener('focusout',()=>setTimeout(()=>{if(P.pending&&!el('meTbody').contains(document.activeElement)){P.pending=false;renderTable();drawTop();}},50));
-  window.__personalApplyRemote=items=>{P.items=items;if(el('meTbody').contains(document.activeElement)){P.pending=true;drawTop();return;}renderTable();drawTop();};
+  window.__personalApplyRemote=items=>{items.forEach(norm);P.items=items;if(el('meTbody').contains(document.activeElement)){P.pending=true;drawTop();return;}renderTable();drawTop();};
   el('meLoading').hidden=true;el('meBody').hidden=false;renderTable();drawTop();
 };
 </script>
