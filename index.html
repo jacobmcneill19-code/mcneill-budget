@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>McNeill household budget</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6fb5">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<meta name="robots" content="noindex, nofollow">
+
+<style>
+:root{
+  --bg:#f7f6f2; --panel:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#e4e2dc;
+  --good:#2f8a4f; --bad:#c2410c; --warn:#b7791f; --accent:#2f6fb5;
+  --c1:#2f6fb5; --c2:#d9732e; --c3:#3aa27a; --c4:#8a5cc2; --c5:#c2477a; --c6:#b59a2f; --c7:#4b9bb5; --c8:#7a7f87;
+  --radius:12px;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#16181c; --panel:#1f2227; --ink:#e8e8e6; --muted:#9a9ea6; --line:#33363c; --good:#4cc27a; --bad:#f08a5d; }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font:600 26px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+h2{font-size:18px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:20px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.tile .lab{font-size:13px;color:var(--muted)}
+.tile .big{font:400 28px/1.2 Georgia,serif;font-variant-numeric:tabular-nums;margin-top:4px}
+.good{color:var(--good)} .bad{color:var(--bad)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:7px 14px;font:inherit;color:var(--muted);cursor:pointer}
+.seg button.on{background:var(--accent);color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:20px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.sec td{background:transparent;font-weight:600;padding-top:16px;border-bottom:2px solid var(--line)}
+tr.sec td .secsum{float:right;font-weight:600}
+tr.off td{opacity:.45}
+tr.off td input[type=number]{text-decoration:line-through}
+input[type=number],input[type=text]{font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;width:100%}
+input[type=number]{text-align:right;max-width:120px}
+input[type=number]:hover,input[type=text]:hover{border-color:var(--line)}
+input:focus{outline:none;border-color:var(--accent)!important;background:var(--panel)}
+.nm{display:inline-block;min-width:60%;padding:4px 6px;border:1px solid transparent;border-radius:6px;outline:none;word-break:break-word}
+.nm:hover{border-color:var(--line)}
+.nm:focus{border-color:var(--accent);background:var(--panel)}
+.hint{display:none;font-size:12px;color:var(--muted);margin:6px 0 0}
+.note{font-size:12px;color:var(--muted);margin-top:2px}
+.est{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--warn);border:1px solid var(--warn);border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.del{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.del:hover{color:var(--bad)}
+.add{font-size:13px;color:var(--accent);background:none;border:0;cursor:pointer;padding:4px 0}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:12px system-ui,sans-serif;fill:var(--ink)}
+.chart text.m{fill:var(--muted)}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.12);border-radius:8px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;z-index:5}
+.slider{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.slider input[type=range]{flex:1;min-width:200px;accent-color:var(--accent)}
+.callout{border-left:4px solid var(--warn);padding:10px 14px;background:var(--panel);border-radius:8px;font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+footer{color:var(--muted);font-size:12px;margin-top:30px}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.sticky{position:sticky;left:0;background:var(--panel);z-index:1}
+@media (max-width:600px){
+  body{font-size:14px}
+  .wrap{padding:16px 12px 40px}
+  h1{font-size:22px}
+  .card{padding:14px 12px;margin-bottom:14px}
+  .tiles{grid-template-columns:1fr 1fr;gap:10px}
+  .tile{padding:10px 12px}
+  .tile .big{font-size:21px}
+  .hideNarrow{display:none}
+  td,th{padding:6px 4px}
+  th{font-size:11px}
+  input[type=number]{max-width:92px;font-size:15px}
+  input[type=text]{font-size:15px}
+  .seg button{padding:7px 10px}
+  #sumBody td,#acctBody td{white-space:nowrap}
+  .hint{display:block}
+}
+.signin{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.signin form{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:28px 24px;width:100%;max-width:360px}
+.signin label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.signin input{width:100%;font:16px system-ui,sans-serif;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);text-align:left;max-width:none}
+.primary{margin-top:20px;width:100%;font:600 16px system-ui,sans-serif;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;cursor:pointer}
+.primary:disabled{opacity:.6}
+.linkbtn{margin-top:12px;background:none;border:0;color:var(--accent);font:14px system-ui,sans-serif;cursor:pointer;padding:0}
+.msg{font-size:14px;margin-top:12px;min-height:20px}
+.msg.bad{color:var(--bad)} .msg.good{color:var(--good)}
+[hidden]{display:none!important}
+@media print{.toolbar,.del,.add,.btn{display:none!important}.card,.tile{break-inside:avoid}body{background:#fff}}
+</style>
+</head>
+<body>
+<div id="signin" class="signin" hidden>
+  <form id="signinForm" autocomplete="on">
+    <h1>Household budget</h1>
+    <p class="note" style="margin:0 0 18px">Sign in with your account.</p>
+    <button class="primary" id="googleBtn" type="button" style="margin-top:0;background:#fff;color:#1f1f1f;border:1px solid #c7c7c7">Sign in with Google</button>
+    <p class="note" style="text-align:center;margin:14px 0 0">or use email</p>
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="primary" id="signinBtn" type="submit">Sign in</button>
+    <button class="linkbtn" id="forgot" type="button">Forgot password?</button>
+    <div class="msg" id="signinMsg" role="alert"></div>
+  </form>
+</div>
+<div id="loading" class="signin"><p class="note">Loading…</p></div>
+<div class="wrap" id="app" hidden>
+  <h1 style="margin-bottom:20px">McNeill household budget</h1>
+
+  <div class="toolbar">
+    <span class="seg" id="period">
+      <button data-p="fortnight" class="on">Per fortnight</button>
+      <button data-p="month">Per month</button>
+      <button data-p="year">Per year</button>
+    </span>
+        <button class="btn" id="print">Print / save as PDF</button>
+    <button class="btn" id="signout">Sign out</button>
+    <span class="note" id="who"></span> <span class="note" id="syncState"></span>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><div class="lab">Income</div><div class="big" id="tIncome">—</div></div>
+    <div class="tile"><div class="lab">Spending &amp; savings</div><div class="big" id="tSpend">—</div></div>
+    <div class="tile"><div class="lab">Left over</div><div class="big" id="tLeft">—</div></div>
+    <div class="tile"><div class="lab">Home loan you could afford (break-even)</div><div class="big" id="tMaxLoan">—</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Income, expenses and savings</h2>
+    <div class="tw"><table>
+      <thead><tr><th class="sticky"></th><th class="n">Per week</th><th class="n">Per fortnight</th><th class="n">Per month</th><th class="n">Per year</th></tr></thead>
+      <tbody id="sumBody"></tbody>
+    </table></div>
+    <p class="hint">Swipe the table sideways to see per fortnight, month and year →</p>
+    <p class="note" style="margin-top:10px">Expenses are everything except car savings. Daily savings is what's left after expenses and car savings, so income = expenses + savings.</p>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>How each fortnight's pay is shared out</h2>
+      <div class="chart" id="flow"></div>
+    </div>
+    <div class="card">
+      <h2>Share of income by section</h2>
+      <div class="chart" id="share"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Alternating pay weeks</h2>
+    <p class="note" style="margin-top:-6px">Jacob's pay week carries the home loan; everything else is split evenly across the two weeks.</p>
+    <div class="chart" id="weeks"></div>
+    <div class="legend" id="weeksLegend"></div>
+    <div class="callout" id="weeksNote" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h2>Which account pays for what</h2>
+    <p class="note" style="margin-top:-6px">The home loan comes out of Jacob's pay. Everything else is split evenly between the two pays, and whatever is left goes to the Daily savings account.</p>
+    <div class="tw"><table>
+      <thead><tr><th class="sticky">Account</th><th class="n" id="aH1">Per fortnight</th><th class="n">From Jacob's pay</th><th class="n">From Cass's pay</th></tr></thead>
+      <tbody id="acctBody"></tbody>
+    </table></div>
+    <p class="hint">Swipe the table sideways to see what comes from each pay →</p>
+    <p class="note" id="acctWhat" style="margin-top:10px"></p>
+  </div>
+
+  <div class="card">
+    <h2>Budget by item</h2>
+    <p class="note" style="margin-top:-6px">Untick a line to see the budget without it. <span class="est">EST</span> marks figures that are estimates rather than from your statements — replace them with real quotes.</p>
+    <table>
+      <thead><tr><th style="width:28px"></th><th>Item</th><th class="n" id="hAmt">Per fortnight</th><th class="n hideNarrow" id="hAlt">Per year</th><th style="width:24px"></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <footer>Amounts are entered per fortnight; monthly = fortnightly × 26 ÷ 12, yearly = fortnightly × 26. Changes are saved to your shared account and appear on both of your devices. Not financial advice.</footer>
+</div>
+
+<script>
+window.startBudget=function(){
+const ORIGINAL = [
+ {s:'Income',n:'Take-home pay – Jacob',v:0,note:''},
+ {s:'Income',n:'Take-home pay – Cass',v:0,note:''},
+ {s:'Housing',n:'Home loan repayment',v:0,note:''},
+ {s:'Bills',n:'Bills',v:0,note:''},
+ {s:'Food',n:'Groceries',v:0,note:''},
+ {s:'Vehicle',n:'Fuel',v:0,note:''},
+ {s:'Savings',n:'Savings',v:0,note:''}
+];
+const SECTIONS=['Income','Housing','Food','Vehicle','Debt','Bills','Subscriptions','Savings'];
+const COLORS={Housing:'var(--c1)',Food:'var(--c2)',Vehicle:'var(--c3)',Debt:'var(--c4)',Bills:'var(--c5)',Subscriptions:'var(--c6)',Savings:'var(--c7)',Other:'var(--c8)'};
+const KEY='mcneill-budget-v4';
+let items, period='fortnight';
+function clone(a){return a.map(x=>Object.assign({on:true},x));}
+function save(){if(window.__budgetPersist)window.__budgetPersist(items);}
+items=(window.__budgetInitial&&window.__budgetInitial.length)?window.__budgetInitial:clone(ORIGINAL);
+window.__budgetOriginal=()=>clone(ORIGINAL);
+window.__budgetApplyRemote=(remote)=>{items=remote;const a=document.activeElement;if(a&&document.getElementById('tbody').contains(a)){window.__budgetPendingRender=true;update(true);return;}renderTable();update();};
+document.getElementById('tbody').addEventListener('focusout',()=>{setTimeout(()=>{if(window.__budgetPendingRender&&!document.getElementById('tbody').contains(document.activeElement)){window.__budgetPendingRender=false;renderTable();update();}},50);});
+
+const mult=()=>period==='fortnight'?1:period==='month'?26/12:26;
+const fmt=(v,dp)=>{const d=dp===undefined?(Math.abs(v)>=1000?0:2):dp;return (v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:d,maximumFractionDigits:d});};
+const $=id=>document.getElementById(id);
+
+function totals(){
+  const on=items.filter(i=>i.on);
+  const income=on.filter(i=>i.s==='Income').reduce((a,i)=>a+(+i.v||0),0);
+  const spend=on.filter(i=>i.s!=='Income').reduce((a,i)=>a+(+i.v||0),0);
+  const bySec={};on.filter(i=>i.s!=='Income').forEach(i=>bySec[i.s]=(bySec[i.s]||0)+(+i.v||0));
+  const loan=on.filter(i=>i.loan).reduce((a,i)=>a+(+i.v||0),0);
+  return {income,spend,left:income-spend,bySec,loan};
+}
+
+function renderTable(){
+  const tb=$('tbody');tb.replaceChildren();
+  const m=mult();
+  $('hAmt').textContent=period==='fortnight'?'Per fortnight':period==='month'?'Per month':'Per year';
+  $('hAlt').textContent=period==='year'?'Per fortnight':'Per year';
+  const secs=[...SECTIONS,...new Set(items.map(i=>i.s).filter(s=>!SECTIONS.includes(s)))];
+  secs.forEach(sec=>{
+    const rows=items.map((it,idx)=>({it,idx})).filter(r=>r.it.s===sec);
+    const tr=document.createElement('tr');tr.className='sec';
+    const td=document.createElement('td');td.colSpan=5;
+    const sum=rows.filter(r=>r.it.on).reduce((a,r)=>a+(+r.it.v||0),0)*m;
+    td.textContent=sec;const ss=document.createElement('span');ss.className='secsum';ss.dataset.sec=sec;ss.textContent=fmt(sum);td.appendChild(ss);
+    tr.appendChild(td);tb.appendChild(tr);
+    rows.forEach(({it,idx})=>{
+      const r=document.createElement('tr');if(!it.on)r.className='off';
+      const c0=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.checked=it.on;cb.title='Include in budget';
+      cb.onchange=()=>{it.on=cb.checked;r.className=it.on?'':'off';save();update();};c0.appendChild(cb);
+      const c1=document.createElement('td');const nm=document.createElement('div');nm.className='nm';nm.contentEditable='true';nm.spellcheck=false;nm.textContent=it.n;nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur();}};nm.onblur=()=>{const v=nm.textContent.trim();if(v&&v!==it.n){it.n=v;save();update();}else nm.textContent=it.n;};
+      c1.appendChild(nm);
+      if(it.est){const e=document.createElement('span');e.className='est';e.textContent='EST';c1.appendChild(e);}
+      if(it.note){const n=document.createElement('div');n.className='note';n.textContent=it.note;c1.appendChild(n);}
+      const c2=document.createElement('td');c2.className='n';const inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.min='0';
+      inp.value=((+it.v||0)*m).toFixed(2);
+      const alt=document.createElement('td');alt.className='n hideNarrow';
+      const setAlt=()=>{alt.textContent=period==='year'?fmt(+it.v||0,2):fmt((+it.v||0)*26,0);};
+      inp.oninput=()=>{const x=parseFloat(inp.value);it.v=isNaN(x)?0:x/m;if(it.est){it.est=false;const e=c1.querySelector('.est');if(e)e.remove();}setAlt();save();update(true);};
+      c2.appendChild(inp);setAlt();
+      const c4=document.createElement('td');const d=document.createElement('button');d.className='del';d.textContent='×';d.title='Remove line';
+      d.onclick=()=>{items.splice(idx,1);save();renderTable();update();};c4.appendChild(d);
+      r.append(c0,c1,c2,alt,c4);tb.appendChild(r);
+    });
+    const ar=document.createElement('tr');const ad=document.createElement('td');ad.colSpan=5;
+    const ab=document.createElement('button');ab.className='add';ab.textContent='+ Add a line to '+sec;
+    ab.onclick=()=>{let last=-1;items.forEach((x,i)=>{if(x.s===sec)last=i;});items.splice(last+1,0,{s:sec,n:'New item',v:0,on:true,note:''});save();renderTable();update();};
+    ad.appendChild(ab);ar.appendChild(ad);tb.appendChild(ar);
+  });
+}
+
+function refreshSectionSums(){
+  const m=mult();
+  document.querySelectorAll('.secsum').forEach(el=>{const s=el.dataset.sec;el.textContent=fmt(items.filter(i=>i.on&&i.s===s).reduce((a,i)=>a+(+i.v||0),0)*m);});
+}
+
+function svgEl(tag,attrs,parent){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function tipFor(box){let t=box.querySelector('.tip');if(!t){t=document.createElement('div');t.className='tip';box.appendChild(t);}return t;}
+function hover(box,el,text){const t=tipFor(box);el.addEventListener('mousemove',e=>{const r=box.getBoundingClientRect();t.style.display='block';t.textContent=text;let x=e.clientX-r.left+12;if(x+t.offsetWidth>r.width)x=r.width-t.offsetWidth-4;t.style.left=x+'px';t.style.top=(e.clientY-r.top-34)+'px';});el.addEventListener('mouseleave',()=>t.style.display='none');}
+
+function drawFlow(T){
+  const box=$('flow');box.replaceChildren();const m=mult();
+  const W=Math.max(300,box.clientWidth||560),H=W<480?380:420;const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'Flow of income into budget sections'},box);
+  const src=items.filter(i=>i.on&&i.s==='Income'&&+i.v>0).map(i=>({name:i.n.replace('Take-home pay – ',''),v:+i.v}));
+  let dst=Object.entries(T.bySec).filter(([,v])=>v>0).map(([k,v])=>({name:k,v,c:COLORS[k]||COLORS.Other})).sort((a,b)=>b.v-a.v);
+  if(T.left>0)dst.push({name:'Left over',v:T.left,c:'var(--good)'});
+  const total=Math.max(T.income,T.spend)||1;const y0=10,h=H-20;
+  const k=Math.min((h-12*(src.length-1))/total,(h-6*Math.max(0,dst.length-1))/total);
+  const xL=Math.min(90,W*0.2),nb=10,xR=W-Math.min(170,W*0.42),xM=(xL+xR)/2;
+  let ly=y0;const L=src.map(d=>{const o={...d,y:ly,h:d.v*k};ly+=d.v*k+12;return o;});
+  const midH=total*k,midY=y0+(h-midH)/2;
+  let ry=y0,last=-99;const R=dst.map(d=>{const o={...d,y:ry,h:d.v*k};ry+=d.v*k+6;o.ly=Math.max(o.y+o.h/2+4,last+15);last=o.ly;return o;});
+  for(let i=R.length-1,lim=H-4;i>=0;i--){R[i].ly=Math.min(R[i].ly,lim);lim=R[i].ly-15;}
+  const rib=(x1,a0,a1,x2,b0,b1)=>{const xm=(x1+x2)/2;return `M${x1} ${a0}C${xm} ${a0} ${xm} ${b0} ${x2} ${b0}L${x2} ${b1}C${xm} ${b1} ${xm} ${a1} ${x1} ${a1}Z`;};
+  let mi=midY,mo=midY;const pal=['var(--c1)','var(--c2)','var(--c3)'];
+  L.forEach((d,i)=>{const p=svgEl('path',{d:rib(xL+nb,d.y,d.y+d.h,xM,mi,mi+d.h),fill:pal[i%3],opacity:.28},svg);hover(box,p,d.name+': '+fmt(d.v*m));mi+=d.h;});
+  R.forEach(d=>{const p=svgEl('path',{d:rib(xM+nb,mo,mo+d.h,xR,d.y,d.y+d.h),fill:d.c,opacity:.32},svg);hover(box,p,d.name+': '+fmt(d.v*m)+' ('+(d.v/(T.income||1)*100).toFixed(1)+'% of income)');mo+=d.h;});
+  L.forEach((d,i)=>{svgEl('rect',{x:xL,y:d.y,width:nb,height:Math.max(1,d.h),rx:2,fill:pal[i%3]},svg);
+    const t=svgEl('text',{x:xL-8,y:d.y+d.h/2-2,'text-anchor':'end'},svg);t.textContent=d.name;
+    const t2=svgEl('text',{x:xL-8,y:d.y+d.h/2+13,'text-anchor':'end',class:'m'},svg);t2.textContent=fmt(d.v*m);});
+  svgEl('rect',{x:xM,y:midY,width:nb,height:Math.max(1,midH),rx:2,fill:'var(--c8)'},svg);
+  R.forEach(d=>{svgEl('rect',{x:xR,y:d.y,width:nb,height:Math.max(1,d.h),rx:2,fill:d.c},svg);
+    const t=svgEl('text',{x:xR+nb+8,y:d.ly},svg);t.textContent=d.name+'  ';const ts=svgEl('tspan',{class:'m'},t);ts.textContent=fmt(d.v*m);});
+  if(T.left<0){const t=svgEl('text',{x:xM+nb/2,y:H-2,'text-anchor':'middle',fill:'var(--bad)'},svg);t.setAttribute('style','fill:var(--bad);font-weight:600');t.textContent='Short by '+fmt(-T.left*m);}
+}
+
+function drawShare(T){
+  const box=$('share');box.replaceChildren();const m=mult();
+  let rows=Object.entries(T.bySec).filter(([,v])=>v>0).map(([k,v])=>({name:k,v,c:COLORS[k]||COLORS.Other}));
+  rows.push({name:T.left>=0?'Left over':'Shortfall',v:Math.abs(T.left),c:T.left>=0?'var(--good)':'var(--bad)'});
+  rows.sort((a,b)=>b.v-a.v);
+  const W=Math.max(300,box.clientWidth||560),bh=22,gap=10,H=rows.length*(bh+gap);const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'Share of income by section'},box);
+  const lw=W<480?90:110,vw=W<480?118:150,most=Math.max(...rows.map(r=>r.v),1),w=W-lw-vw;
+  rows.forEach((r,i)=>{const y=i*(bh+gap);const t=svgEl('text',{x:lw-8,y:y+bh/2+4,'text-anchor':'end'},svg);t.textContent=r.name;
+    const len=Math.max(2,w*r.v/most);const b=svgEl('rect',{x:lw,y,width:len,height:bh,rx:4,fill:r.c},svg);
+    const pct=(r.v/(T.income||1)*100).toFixed(1)+'%';hover(box,b,r.name+': '+fmt(r.v*m)+' · '+pct+' of income');
+    const v=svgEl('text',{x:lw+len+6,y:y+bh/2+4,class:'m'},svg);v.textContent=fmt(r.v*m)+' · '+pct;});
+}
+
+function drawWeeks(T){
+  const box=$('weeks');box.replaceChildren();
+  const inc=items.filter(i=>i.on&&i.s==='Income');
+  const jacob=inc.find(i=>/jacob/i.test(i.n)),others=inc.filter(i=>i!==jacob);
+  const pJ=jacob?+jacob.v:0,pC=others.reduce((a,i)=>a+(+i.v||0),0);
+  const rest=(T.spend-T.loan)/2;
+  const weeks=[{name:"Jacob's pay week",pay:pJ,loan:T.loan,rest},{name:"Cass's pay week",pay:pC,loan:0,rest}];
+  weeks.forEach(w=>w.left=w.pay-w.loan-w.rest);
+  const W=Math.max(300,box.clientWidth||560),narrow=W<480,bh=30,gap=narrow?62:36,top=narrow?20:4,H=weeks.length*(bh+gap)+top;const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,width:W,height:H,role:'img','aria-label':'What each pay week has to cover'},box);
+  const lw=narrow?0:120,most=Math.max(...weeks.map(w=>w.loan+w.rest+Math.max(0,w.left)),1),wd=W-lw-(narrow?4:150);
+  const segs=[['loan','Home loan','var(--c1)'],['rest','Everything else','var(--c2)'],['left','Left over','var(--good)']];
+  weeks.forEach((w,i)=>{const y=i*(bh+gap)+top;const t=narrow?svgEl('text',{x:0,y:y-6},svg):svgEl('text',{x:lw-8,y:y+bh/2+4,'text-anchor':'end'},svg);t.textContent=w.name;
+    let x=lw;segs.forEach(([k,lab,c])=>{const v=w[k];if(v<=0)return;const len=wd*v/most;const r=svgEl('rect',{x,y,width:Math.max(1,len-1),height:bh,rx:4,fill:c},svg);hover(box,r,w.name+' · '+lab+': '+fmt(v));
+      if(len>70){const tt=svgEl('text',{x:x+len/2,y:y+bh/2+4,'text-anchor':'middle'},svg);tt.setAttribute('style','fill:#fff');tt.textContent=fmt(v,0);}x+=len;});
+    const px=narrow?0:x+8,py=narrow?y+bh+16:y+bh/2-2;const p=svgEl('text',{x:px,y:py,class:'m'},svg);p.textContent='Pay in '+fmt(w.pay,0);
+    if(w.left<0){const s=svgEl('text',{x:narrow?110:x+8,y:narrow?py:y+bh/2+14},svg);s.setAttribute('style','fill:var(--bad);font-weight:600');s.textContent='Short by '+fmt(-w.left,0);}});
+  $('weeksLegend').replaceChildren(...segs.map(([,lab,c])=>{const s=document.createElement('span');const ii=document.createElement('i');ii.style.background=c;s.append(ii,lab);return s;}));
+  const short=weeks.filter(w=>w.left<0);
+  $('weeksNote').textContent=short.length?short.map(w=>`${w.name} is ${fmt(-w.left)} short`).join('; ')+'. Keep a buffer in the account, or move some bills to the other pay week.':'Both pay weeks cover their costs.';
+}
+
+
+const ACCTS=['House account','Bills account','Daily account','Car savings account'];
+function acctOf(i){if(i.loan)return 'House account';if(i.s==='Food')return 'Daily account';if(i.s==='Savings')return 'Car savings account';return 'Bills account';}
+function drawAccounts(){
+  const tb=$('acctBody');tb.replaceChildren();const m=mult();
+  $('aH1').textContent=period==='fortnight'?'Per fortnight':period==='month'?'Per month':'Per year';
+  const on=items.filter(i=>i.on&&i.s!=='Income');
+  let tot=0,tJ=0,tC=0;
+  const row=(cells,bold)=>{const tr=document.createElement('tr');cells.forEach((c,k)=>{const td=document.createElement('td');td.className=k?'n':'sticky';td.textContent=c;if(bold)td.style.fontWeight='600';tr.appendChild(td);});tb.appendChild(tr);};
+  ACCTS.forEach(a=>{const v=on.filter(i=>acctOf(i)===a).reduce((x,i)=>x+(+i.v||0),0);const j=a==='House account'?v:v/2,c=v-j;tot+=v;tJ+=j;tC+=c;row([a,fmt(v*m),fmt(j),fmt(c)]);});
+  const inc=items.filter(i=>i.on&&i.s==='Income');const pJ=(inc.find(i=>/jacob/i.test(i.n))||{v:0}).v,pC=inc.filter(i=>!/jacob/i.test(i.n)).reduce((x,i)=>x+(+i.v||0),0);
+  const sJ=pJ-tJ,sC=pC-tC;
+  row(['Daily savings account (left-overs)',fmt((sJ+sC)*m),fmt(sJ),fmt(sC)]);
+  row(['Total',fmt((tot+sJ+sC)*m),fmt(pJ),fmt(pC)],true);
+  if(sJ<0||sC<0){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=4;td.style.color='var(--bad)';td.textContent='A negative left-over means that pay can\'t cover its share of the transfers.';tr.appendChild(td);tb.appendChild(tr);}
+  $('acctWhat').textContent='House account: home loan. Bills account: utilities, home insurance and maintenance, phone, gas, loans, subscriptions and all car costs. Daily account: groceries, eating out and alcohol. Car savings account: car savings. Daily savings account: whatever is left from each pay. "From" columns are per fortnight.';
+}
+
+function drawSummary(T){
+  const tb=$('sumBody');tb.replaceChildren();
+  const car=items.filter(i=>i.on&&i.s==='Savings').reduce((x,i)=>x+(+i.v||0),0);
+  const exp=T.spend-car,daily=T.income-exp-car,sav=car+daily;
+  const rows=[['Total income',T.income,1],['Total expenses',exp,1],['Total savings',sav,1],['   Car savings account',car,0],['   Daily savings account (left-overs)',daily,0]];
+  rows.forEach(([n,v,b])=>{const tr=document.createElement('tr');const c0=document.createElement('td');c0.className='sticky';c0.textContent=n;c0.style.whiteSpace='pre';if(b)c0.style.fontWeight='600';else c0.style.color='var(--muted)';tr.appendChild(c0);
+    [v/2,v,v*26/12,v*26].forEach(x=>{const td=document.createElement('td');td.className='n';td.textContent=fmt(x,2);if(b)td.style.fontWeight='600';if(x<0)td.style.color='var(--bad)';tr.appendChild(td);});tb.appendChild(tr);});
+  const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Share of income saved: '+(T.income?(sav/T.income*100).toFixed(1):'0')+'%';td.style.fontWeight='600';tr.appendChild(td);tb.appendChild(tr);
+}
+function update(skipTable){
+  const T=totals(),m=mult();
+  $('tIncome').textContent=fmt(T.income*m);$('tSpend').textContent=fmt(T.spend*m);
+  const l=$('tLeft');l.textContent=fmt(T.left*m);l.className='big '+(T.left>=0?'good':'bad');
+  const maxLoan=T.loan+T.left;$('tMaxLoan').textContent=fmt(Math.max(0,maxLoan),0)+' /fn';
+
+  refreshSectionSums();drawSummary(T);drawAccounts();drawFlow(T);drawShare(T);drawWeeks(T);
+}
+
+document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{period=b.dataset.p;document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));renderTable();update();});
+$('print').onclick=()=>window.print();
+renderTable();update();
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>update(true),150);});
+};
+</script>
+<script type="module">
+import { firebaseConfig, HOUSEHOLD_ID } from './config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const $ = id => document.getElementById(id);
+const show = id => ['signin','loading','app'].forEach(x => $(x).hidden = x !== id);
+const msg = (t, cls) => { const m = $('signinMsg'); m.textContent = t; m.className = 'msg ' + (cls || 'bad'); };
+
+if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
+  show('signin'); $('signinBtn').disabled = true;
+  msg('Setup needed: add your Firebase project settings to config.js.');
+  throw new Error('Firebase config missing');
+}
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+await setPersistence(auth, browserLocalPersistence).catch(() => {});
+let db;
+try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (e) { db = initializeFirestore(app, {}); }
+const ref = doc(db, 'households', HOUSEHOLD_ID);
+
+let started = false, unsub = null, timer = null, lastWritten = '';
+const setSync = t => { const s = $('syncState'); if (s) s.textContent = t; };
+
+window.__budgetPersist = items => {
+  clearTimeout(timer); setSync('Saving…');
+  timer = setTimeout(async () => {
+    const payload = JSON.stringify(items); lastWritten = payload;
+    try {
+      await setDoc(ref, { items: JSON.parse(payload), updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null });
+      setSync(navigator.onLine ? 'All changes saved' : 'Saved on this device – will sync when online');
+    } catch (e) { setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'this account doesn\'t have access' : e.message)); }
+  }, 600);
+};
+
+function startListening() {
+  if (unsub) unsub();
+  show('loading');
+  unsub = onSnapshot(ref, { includeMetadataChanges: false }, snap => {
+    const data = snap.exists() ? snap.data() : null;
+    const items = data && Array.isArray(data.items) && data.items.length ? data.items : null;
+    if (!started) {
+      started = true;
+      window.__budgetInitial = items || null;
+      window.startBudget();
+      show('app'); setSync('All changes saved');
+      return;
+    }
+    if (snap.metadata.hasPendingWrites || !items) return;
+    if (JSON.stringify(items) === lastWritten) return;
+    window.__budgetApplyRemote(items);
+    setSync('Updated' + (data.updatedBy ? ' by ' + data.updatedBy : ''));
+  }, err => {
+    show('signin');
+    msg(err.code === 'permission-denied' ? 'This account isn\'t allowed to view the budget.' : 'Couldn\'t load the budget: ' + err.message);
+    signOut(auth);
+  });
+}
+
+onAuthStateChanged(auth, user => {
+  if (user) { $('who').textContent = user.email; startListening(); }
+  else {
+    if (unsub) { unsub(); unsub = null; }
+    if (started) { location.reload(); return; }
+    show('signin');
+  }
+});
+
+$('signinForm').addEventListener('submit', async e => {
+  e.preventDefault(); msg('');
+  $('signinBtn').disabled = true; $('signinBtn').textContent = 'Signing in…';
+  try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value); $('password').value = ''; }
+  catch (err) {
+    const c = err.code || '';
+    msg(c.includes('too-many-requests') ? 'Too many attempts. Try again in a few minutes.' : c.includes('network') ? 'No internet connection.' : 'Email or password is incorrect.');
+  }
+  $('signinBtn').disabled = false; $('signinBtn').textContent = 'Sign in';
+});
+$('googleBtn').addEventListener('click', async () => {
+  msg('');
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (err) { const c = err.code || ''; if (!c.includes('popup-closed') && !c.includes('cancelled')) msg(c.includes('network') ? 'No internet connection.' : 'Google sign-in didn\'t work: ' + c); }
+});
+$('forgot').addEventListener('click', async () => {
+  const email = $('email').value.trim();
+  if (!email) { msg('Type your email above first.'); return; }
+  try { await sendPasswordResetEmail(auth, email); } catch (e) {}
+  msg('If that email has an account, a reset link is on its way.', 'good');
+});
+document.addEventListener('click', e => { if (e.target && e.target.id === 'signout') signOut(auth); });
+window.addEventListener('online', () => setSync('Back online'));
+window.addEventListener('offline', () => setSync('Offline – changes will sync later'));
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
