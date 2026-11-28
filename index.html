@@ -767,7 +767,7 @@ window.startPersonal=function(opts){
   const pushPay=()=>{const f=payF();if(lastPay!==null&&Math.abs(f-lastPay)<0.005)return;lastPay=f;if(opts.onPayChange)opts.onPayChange(f);};
   const mult=()=>P.period==='fortnight'?1:P.period==='month'?26/12:26;
   const fmt=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
-  let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>{syncAuto();opts.persist(P.items);pushPay();},300);};
+  let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>{syncAuto();opts.persist(P.items);pushPay();window.dispatchEvent(new Event('personal-changed'));},300);};
   const on=()=>P.items.filter(i=>i.on!==false);
   function totals(){const o=on();const inc=o.filter(i=>i.s==='Income').reduce((a,i)=>a+(+i.v||0),0);const out=o.filter(i=>i.s!=='Income').reduce((a,i)=>a+(+i.v||0),0);return{inc,out,left:inc-out};}
   function drawTop(){
@@ -850,6 +850,7 @@ window.startPersonal=function(opts){
     renderTable();drawTop();save();
     el('meAddMsg').textContent='Added '+n+' – '+fmt(it.v)+' a fortnight.';el('meAddName').value='';el('meAddAmt').value='';el('meAddName').focus();};
   el('meTbody').addEventListener('focusout',()=>setTimeout(()=>{if(P.pending&&!el('meTbody').contains(document.activeElement)){P.pending=false;renderTable();drawTop();}},50));
+  window.__personalGet=()=>P.items;
   window.__personalApplyRemote=items=>{items.forEach(norm);fixAuto(items);P.items=items;lastPay=payF();if(el('meTbody').contains(document.activeElement)){P.pending=true;drawTop();return;}renderTable();drawTop();};
   el('meLoading').hidden=true;el('meBody').hidden=false;syncAuto();lastPay=payF();renderTable();drawTop();
 };
@@ -861,6 +862,7 @@ import { getAuth, updatePassword, GoogleAuthProvider, signInWithPopup, onAuthSta
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, getDoc, getDocs, deleteDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { initExtras } from './extras.js';
 import { initExtras2 } from './extras2.js';
+import { initExtras3 } from './extras3.js';
 
 const $ = id => document.getElementById(id);
 const show = id => ['signin','pwchange','loading','app'].forEach(x => $(x).hidden = x !== id);
@@ -888,7 +890,7 @@ const setSync = t => document.querySelectorAll('.sync').forEach(s => {
   if (ok) { s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); }
 });
 
-let whatIfOn = false, wiItems = null, extras = null, extras2 = null;
+let whatIfOn = false, wiItems = null, extras = null, extras2 = null, extras3 = null;
 window.__budgetPersist = items => {
   if (whatIfOn) { wiItems = items; setSync('What-if – not saved'); return; }
   clearTimeout(timer); setSync('Saving…');
@@ -910,6 +912,7 @@ function startListening() {
     householdItems = items; people = (data && data.people) || {};
     if (extras) extras.onHousehold(data || {});
     if (extras2) extras2.onHousehold(data || {});
+    if (extras3) extras3.onHousehold(data || {});
     if (started && firstName() !== lastNames) applyNames();
     if (!started) {
       const u = auth.currentUser;
@@ -1070,7 +1073,7 @@ function startExtras(data) {
       applyHouseholdItems: items => { householdItems = items; lastWritten = JSON.stringify(items); window.__budgetApplyRemote(JSON.parse(JSON.stringify(items))); },
       getPersonal: async () => { const sn = await getDoc(doc(db, 'personal', auth.currentUser.uid)); return sn.exists() ? sn.data().items : null; },
       setPersonal: async items => { await setDoc(doc(db, 'personal', auth.currentUser.uid), { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items))); },
-      fixPersonalPay, txChanged: () => { if (extras2) extras2.onTX(); },
+      fixPersonalPay, txChanged: () => { if (extras2) extras2.onTX(); if (extras3) extras3.onTX(); },
       whatIf: {
         active: () => whatIfOn,
         start: () => { whatIfOn = true; wiItems = null; setSync('What-if – not saved'); },
@@ -1085,6 +1088,13 @@ function startExtras(data) {
         getTX: extras.getTX, loadTX: extras.loadTX, saveTXMonth: extras.saveTXMonth });
       extras2.onHousehold(data);
     } catch (e) { console.error('extras2 failed', e); }
+    try {
+      extras3 = initExtras3({ db, auth, HOUSEHOLD_ID, fs: { doc, setDoc, getDoc, getDocs, collection, serverTimestamp }, go, setSync, firstName, confirm: confirmSheet,
+        registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f), getHouseholdItems: () => householdItems,
+        getPersonalItems: async () => (window.__personalGet && window.__personalGet()) || (await getDoc(doc(db, 'personal', auth.currentUser.uid)).then(s => s.exists() ? s.data().items : [])),
+        hh: extras });
+      extras3.onHousehold(data);
+    } catch (e) { console.error('extras3 failed', e); }
     const h = location.hash.slice(1); if (PAGES[h]) go(h);
   } catch (e) { console.error('extras failed', e); }
 }

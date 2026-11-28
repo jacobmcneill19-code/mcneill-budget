@@ -92,6 +92,7 @@ const PAGES_HTML = (back) => `
     <h2>Import a bank statement</h2>
     <p class="note" style="margin-top:-4px">In ANZ Internet Banking, open an account, choose <b>Download transactions</b> and pick <b>CSV</b>. Then choose the file here. Transactions are sorted into your budget categories automatically; you can change any of them below.</p>
     <label class="dropzone" style="display:block;cursor:pointer"><input type="file" id="spFile" accept=".csv,text/csv" multiple hidden>📂 <b>Choose CSV file(s)</b></label>
+    <button type="button" class="rcbtn" data-go="pdf" style="margin-top:10px">📄 Got a PDF statement instead? Import a PDF</button>
     <p class="paynote" id="spMsg"></p>
   </div>
   <div class="card">
@@ -647,5 +648,20 @@ export function initExtras(c) {
   function renderAll() { renderHomeFn(); renderGoals(); renderBills(); renderLoans(); renderNotes(); if (txLoaded) renderSpend(); }
   c.onPage(pg => { if (pg === 'spend') loadTX().then(renderSpend); if (pg === 'bills') renderBills(); if (pg === 'loans') renderLoans(); if (pg === 'goals') renderGoals(); });
   loadTX().then(() => { renderHomeFn(); renderSpend(); });
-  return { onHousehold(data) { H = Object.assign({}, data || {}, pending); renderAll(); }, getTX: () => TX, loadTX: () => loadTX(), saveTXMonth: async m => { await saveMonths([m]); c.txChanged && c.txChanged(); } };
+  // used by the PDF import (extras3): list = [{ d, a, t, c? }], batch = id to allow undo
+  async function addTransactions(list, batch) {
+    await loadTX();
+    const have = new Set(TX.map(t => t.id)); let added = 0, dup = 0; const months = new Set(); const seen = {};
+    list.forEach(t => { const base = txId(t); seen[base] = (seen[base] || 0) + 1; const id = base + (seen[base] > 1 ? '-' + seen[base] : ''); if (have.has(id)) { dup++; return; } have.add(id); TX.push({ id, d: t.d, a: t.a, t: t.t, c: t.c || categorise(t), ...(batch ? { b: batch } : {}) }); months.add(t.d.slice(0, 7)); added++; });
+    TX.sort((a, b) => b.d.localeCompare(a.d));
+    await saveMonths([...months]);
+    renderSpend(); renderHomeFn(); c.txChanged && c.txChanged();
+    return { added, dup };
+  }
+  async function removeBatch(batch) {
+    await loadTX(); const months = new Set(TX.filter(t => t.b === batch).map(t => t.d.slice(0, 7))); const n = TX.filter(t => t.b === batch).length;
+    TX = TX.filter(t => t.b !== batch); await saveMonths([...months]); renderSpend(); renderHomeFn(); c.txChanged && c.txChanged(); return n;
+  }
+  return { onHousehold(data) { H = Object.assign({}, data || {}, pending); renderAll(); }, getTX: () => TX, loadTX: () => loadTX(), saveTXMonth: async m => { await saveMonths([m]); c.txChanged && c.txChanged(); },
+    addTransactions, removeBatch, categorise, txId, catNames, ruleTarget: t => { for (const [re, target] of DEFAULT_RULES) if (re.test(t)) return target; return null; }, TRANSFER_RE };
 }
