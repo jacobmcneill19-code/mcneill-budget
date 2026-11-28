@@ -11,7 +11,7 @@ self.addEventListener('notificationclick', e => {
 });
 // Caches the app's own files so it opens offline. Firebase sign-in and data
 // requests (other domains) are never cached here – Firestore keeps its own offline copy.
-const CACHE = 'mcneill-budget-fb-v14';
+const CACHE = 'mcneill-budget-fb-v15';
 const FILES = ['./', './index.html', './config.js', './extras.js', './extras2.js', './extras3.js', './pdfparse.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

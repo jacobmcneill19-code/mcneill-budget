@@ -554,11 +554,12 @@ const COLORS={Housing:'var(--c1)',Food:'var(--c2)',Vehicle:'var(--c3)',Debt:'var
 const KEY='mcneill-budget-v4';
 let items, period='fortnight';
 function clone(a){return a.map(x=>Object.assign({on:true},x));}
-function save(){if(window.__budgetPersist)window.__budgetPersist(items);}
+function save(){window.__budgetPendingRemote=null;if(window.__budgetPersist)window.__budgetPersist(items);}
 items=(window.__budgetInitial&&window.__budgetInitial.length)?window.__budgetInitial:clone(ORIGINAL);
 window.__budgetOriginal=()=>clone(ORIGINAL);
-window.__budgetApplyRemote=(remote)=>{items=remote;const a=document.activeElement;if(a&&document.getElementById('tbody').contains(a)){window.__budgetPendingRender=true;update(true);return;}renderTable();update();};
-document.getElementById('tbody').addEventListener('focusout',()=>{setTimeout(()=>{if(window.__budgetPendingRender&&!document.getElementById('tbody').contains(document.activeElement)){window.__budgetPendingRender=false;renderTable();update();}},50);});
+window.__budgetApplyRemote=(remote)=>{const a=document.activeElement;if(a&&document.getElementById('tbody').contains(a)){window.__budgetPendingRemote=remote;return;}window.__budgetPendingRemote=null;items=remote;renderTable();update();};
+// a change from the other phone that arrived while you were typing is applied when you finish – unless you changed something since, in which case yours is saved instead
+document.getElementById('tbody').addEventListener('focusout',()=>{setTimeout(()=>{const r=window.__budgetPendingRemote;if(r&&!document.getElementById('tbody').contains(document.activeElement)){window.__budgetPendingRemote=null;items=r;renderTable();update();}},50);});
 
 const mult=()=>period==='fortnight'?1:period==='month'?26/12:26;
 const fmt=(v,dp)=>{const d=dp===undefined?(Math.abs(v)>=1000?0:2):dp;return (v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:d,maximumFractionDigits:d});};
@@ -767,7 +768,7 @@ window.startPersonal=function(opts){
   const pushPay=()=>{const f=payF();if(lastPay!==null&&Math.abs(f-lastPay)<0.005)return;lastPay=f;if(opts.onPayChange)opts.onPayChange(f);};
   const mult=()=>P.period==='fortnight'?1:P.period==='month'?26/12:26;
   const fmt=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
-  let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>{syncAuto();opts.persist(P.items);pushPay();window.dispatchEvent(new Event('personal-changed'));},300);};
+  let st;const save=()=>{P.pendingRemote=null;clearTimeout(st);st=setTimeout(()=>{syncAuto();opts.persist(P.items);pushPay();window.dispatchEvent(new Event('personal-changed'));},300);};
   const on=()=>P.items.filter(i=>i.on!==false);
   function totals(){const o=on();const inc=o.filter(i=>i.s==='Income').reduce((a,i)=>a+(+i.v||0),0);const out=o.filter(i=>i.s!=='Income').reduce((a,i)=>a+(+i.v||0),0);return{inc,out,left:inc-out};}
   function drawTop(){
@@ -849,9 +850,10 @@ window.startPersonal=function(opts){
     const it={s:el('meAddSec').value,n,on:true};setAmt(it,a,el('meAddFreq').value);P.items.push(it);
     renderTable();drawTop();save();
     el('meAddMsg').textContent='Added '+n+' – '+fmt(it.v)+' a fortnight.';el('meAddName').value='';el('meAddAmt').value='';el('meAddName').focus();};
-  el('meTbody').addEventListener('focusout',()=>setTimeout(()=>{if(P.pending&&!el('meTbody').contains(document.activeElement)){P.pending=false;renderTable();drawTop();}},50));
+  const applyPending=()=>setTimeout(()=>{const r=P.pendingRemote;if(r&&!el('meTbody').contains(document.activeElement)&&document.activeElement!==el('mePay')){P.pendingRemote=null;P.items=r;lastPay=payF();renderTable();drawTop();}},50);
+  el('meTbody').addEventListener('focusout',applyPending);el('mePay').addEventListener('blur',applyPending);
   window.__personalGet=()=>P.items;
-  window.__personalApplyRemote=items=>{items.forEach(norm);fixAuto(items);P.items=items;lastPay=payF();if(el('meTbody').contains(document.activeElement)){P.pending=true;drawTop();return;}renderTable();drawTop();};
+  window.__personalApplyRemote=items=>{items.forEach(norm);fixAuto(items);if(el('meTbody').contains(document.activeElement)||document.activeElement===el('mePay')){P.pendingRemote=items;return;}P.pendingRemote=null;P.items=items;lastPay=payF();renderTable();drawTop();};
   el('meLoading').hidden=true;el('meBody').hidden=false;syncAuto();lastPay=payF();renderTable();drawTop();
 };
 </script>
@@ -883,6 +885,9 @@ catch (e) { db = initializeFirestore(app, {}); }
 const ref = doc(db, 'households', HOUSEHOLD_ID);
 
 let pwJustSet = false, started = false, unsub = null, timer = null, lastWritten = '';
+// Firestore returns fields in its own order, so compare with keys sorted.
+const canon = v => JSON.stringify(v, (k, x) => x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, kk) => { o[kk] = x[kk]; return o; }, {}) : x);
+let hhSeq = 0, hhDone = 0, meSeq = 0, meDone = 0;
 const setSync = t => document.querySelectorAll('.sync').forEach(s => {
   const ok = /^All changes saved|^Updated|^Back online/.test(t), err = /^Couldn/.test(t);
   s.textContent = ok ? 'Saved' + (t.startsWith('Updated') ? ' – ' + t.toLowerCase() : '') : t;
@@ -893,13 +898,14 @@ const setSync = t => document.querySelectorAll('.sync').forEach(s => {
 let whatIfOn = false, wiItems = null, extras = null, extras2 = null, extras3 = null;
 window.__budgetPersist = items => {
   if (whatIfOn) { wiItems = items; setSync('What-if – not saved'); return; }
-  clearTimeout(timer); setSync('Saving…');
+  clearTimeout(timer); setSync('Saving…'); const mine = ++hhSeq;
   timer = setTimeout(async () => {
-    const payload = JSON.stringify(items); lastWritten = payload;
+    const payload = JSON.stringify(items); lastWritten = canon(JSON.parse(payload));
     try {
       await setDoc(ref, { items: JSON.parse(payload), updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null }, { merge: true });
       setSync(navigator.onLine ? 'All changes saved' : 'Saved on this device – will sync when online');
     } catch (e) { setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'this account doesn\'t have access' : e.message)); }
+    finally { if (hhSeq === mine) hhDone = mine; }
   }, 600);
 };
 
@@ -925,7 +931,8 @@ function startListening() {
       return;
     }
     if (snap.metadata.hasPendingWrites || !items || whatIfOn) return;
-    if (JSON.stringify(items) === lastWritten) return;
+    if (hhSeq !== hhDone) return;            // our own save is still on its way – this is an older copy
+    if (canon(items) === lastWritten) return; // just our own save coming back
     window.__budgetApplyRemote(items);
     setSync('Updated' + (data.updatedBy ? ' by ' + data.updatedBy : ''));
   }, err => {
@@ -974,11 +981,12 @@ function startPersonalSync() {
   if (meUnsub) return;
   const meRef = doc(db, 'personal', auth.currentUser.uid);
   const persist = items => {
-    clearTimeout(meTimer); setSync('Saving…');
+    clearTimeout(meTimer); setSync('Saving…'); const mine = ++meSeq;
     meTimer = setTimeout(async () => {
-      const payload = JSON.stringify(items); meLast = payload;
+      const payload = JSON.stringify(items); meLast = canon(JSON.parse(payload));
       try { await setDoc(meRef, { items: JSON.parse(payload), owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); setSync(navigator.onLine ? 'All changes saved' : 'Saved on this device – will sync when online'); }
       catch (e) { setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'this account doesn\'t have access' : e.message)); }
+      finally { if (meSeq === mine) meDone = mine; }
     }, 400);
   };
   meUnsub = onSnapshot(meRef, snap => {
@@ -991,7 +999,7 @@ function startPersonalSync() {
       if (!items) persist(start);
       return;
     }
-    if (snap.metadata.hasPendingWrites || !items || JSON.stringify(items) === meLast) return;
+    if (snap.metadata.hasPendingWrites || !items || meSeq !== meDone || canon(items) === meLast) return;
     window.__personalApplyRemote(items);
   }, err => {
     $('meLoading').hidden = false; $('meBody').hidden = true;
@@ -1070,7 +1078,7 @@ function startExtras(data) {
       go, setSync, firstName, applyNames, signOut: () => signOut(auth), confirm: confirmSheet,
       registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f),
       getHouseholdItems: () => householdItems,
-      applyHouseholdItems: items => { householdItems = items; lastWritten = JSON.stringify(items); window.__budgetApplyRemote(JSON.parse(JSON.stringify(items))); },
+      applyHouseholdItems: items => { householdItems = items; lastWritten = canon(items); window.__budgetApplyRemote(JSON.parse(JSON.stringify(items))); },
       getPersonal: async () => { const sn = await getDoc(doc(db, 'personal', auth.currentUser.uid)); return sn.exists() ? sn.data().items : null; },
       setPersonal: async items => { await setDoc(doc(db, 'personal', auth.currentUser.uid), { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items))); },
       fixPersonalPay, txChanged: () => { if (extras2) extras2.onTX(); if (extras3) extras3.onTX(); },
