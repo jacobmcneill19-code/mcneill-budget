@@ -853,10 +853,10 @@ window.startPersonal=function(opts){
 };
 </script>
 <script type="module">
-import { firebaseConfig, HOUSEHOLD_ID } from './config.js';
+import { firebaseConfig, HOUSEHOLD_ID, VAPID_KEY, NOTIFY_TEST_URL } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, updatePassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, getDoc, getDocs, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, getDoc, getDocs, deleteDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { initExtras } from './extras.js';
 
 const $ = id => document.getElementById(id);
@@ -1058,7 +1058,7 @@ async function fixPersonalPay() {
 function startExtras(data) {
   try {
     extras = initExtras({
-      db, auth, HOUSEHOLD_ID, fs: { doc, setDoc, getDoc, getDocs, collection, onSnapshot, serverTimestamp },
+      app, db, auth, HOUSEHOLD_ID, VAPID_KEY, NOTIFY_TEST_URL, fs: { doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot, serverTimestamp },
       go, setSync, firstName, applyNames, signOut: () => signOut(auth), confirm: confirmSheet,
       registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f),
       getHouseholdItems: () => householdItems,

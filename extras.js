@@ -167,6 +167,17 @@ const PAGES_HTML = (back) => `
 `;
 
 const ACCT_HTML = `
+  <div class="card" id="pushCard">
+    <div class="listrow" style="border:0;padding-top:0"><span class="ic" style="--icc:var(--c5)">🔔</span><div class="grow"><b>Notifications on this phone</b><small id="pushState">Off</small></div><button class="btn" type="button" id="pushToggle">Turn on</button></div>
+    <p class="paynote" id="pushHint" hidden></p>
+    <div id="pushPrefs" hidden>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="bills"><div class="grow"><b>Bills due soon</b><small>3 days before, at 8am</small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="payday"><div class="grow"><b>Pay day summary</b><small>8am on each pay day</small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="weekly"><div class="grow"><b>Weekly summary</b><small>Sunday 6pm</small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="over"><div class="grow"><b>Over budget warning</b><small>When a section goes over this fortnight</small></div></label>
+      <div class="mini"><button type="button" id="pushTest">📨 Send a test</button></div>
+    </div>
+  </div>
   <div class="card" id="lockCard" hidden>
     <div class="listrow" style="border:0;padding-top:0"><span class="ic" style="--icc:var(--c4)">🔒</span><div class="grow"><b>Face ID / fingerprint lock</b><small id="lockState">Off</small></div><button class="btn" type="button" id="lockToggle">Turn on</button></div>
     <p class="note" style="margin:0">Asks for Face ID, Touch ID or your phone's fingerprint before showing the budget on this device.</p>
@@ -581,6 +592,54 @@ export function initExtras(c) {
   };
   lockSupported().then(ok => { el('lockCard').hidden = !ok; if (ok) { lockUI(); try { if (localStorage.getItem(lockKey()) && !lockOK) showLock(); } catch (e) { } } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 5 * 60000) { try { if (localStorage.getItem(lockKey())) { lockOK = false; showLock(); } } catch (e) { } } });
+
+  // ---------- push notifications ----------
+  const PREF_DEFAULT = { bills: true, payday: true, weekly: true, over: true };
+  const devKey = () => 'mb-push-' + (auth.currentUser ? auth.currentUser.uid : '');
+  const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  let messaging = null, devId = null, devPrefs = { ...PREF_DEFAULT };
+  const sha = async t => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+  async function msgr() {
+    if (messaging) return messaging;
+    const M = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js');
+    if (!(await M.isSupported())) return null;
+    messaging = { M, m: M.getMessaging(c.app) };
+    M.onMessage(messaging.m, p => { const n = p.notification || {}; showToast((n.title ? n.title + ' – ' : '') + (n.body || '')); });
+    return messaging;
+  }
+  function pushUI(on, msg) {
+    el('pushState').textContent = msg || (on ? 'On for this phone' : 'Off'); el('pushToggle').textContent = on ? 'Turn off' : 'Turn on';
+    el('pushPrefs').hidden = !on; if (on) el('pushPrefs').querySelectorAll('input[data-k]').forEach(i => i.checked = devPrefs[i.dataset.k] !== false);
+  }
+  async function register(silent) {
+    const mm = await msgr(); if (!mm) { pushUI(false, 'Not supported in this browser'); return; }
+    const reg = (await navigator.serviceWorker.getRegistration()) || (await navigator.serviceWorker.register('sw.js'));
+    const token = await mm.M.getToken(mm.m, { vapidKey: c.VAPID_KEY, serviceWorkerRegistration: reg });
+    if (!token) throw new Error('no token');
+    const id = await sha(token); const old = localStorage.getItem(devKey());
+    if (old && old !== id) { try { await fs.deleteDoc(fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', old)); } catch (e) { } }
+    const dref = fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', id); const ex = await fs.getDoc(dref);
+    if (ex.exists() && ex.data().prefs) devPrefs = { ...PREF_DEFAULT, ...ex.data().prefs };
+    await fs.setDoc(dref, { token, uid: auth.currentUser.uid, email: auth.currentUser.email, name: c.firstName(), prefs: devPrefs, device: (isiOS ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'Browser'), updated: fs.serverTimestamp() }, { merge: true });
+    devId = id; localStorage.setItem(devKey(), id); pushUI(true);
+  }
+  async function initPush() {
+    const supported = 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+    if (isiOS && !standalone) { el('pushHint').hidden = false; el('pushHint').textContent = 'On iPhone, first add this app to your Home Screen (Share → Add to Home Screen), then open it from the icon to turn on notifications.'; el('pushToggle').disabled = true; pushUI(false, 'Needs the Home Screen app'); return; }
+    if (!supported) { el('pushToggle').disabled = true; pushUI(false, 'Not supported in this browser'); return; }
+    if (Notification.permission === 'denied') { pushUI(false, 'Blocked – allow notifications for this site in your phone settings'); return; }
+    if (Notification.permission === 'granted' && localStorage.getItem(devKey())) { try { await register(true); } catch (e) { pushUI(false); } } else pushUI(false);
+  }
+  el('pushToggle').onclick = async () => {
+    if (devId) { const id = devId; devId = null; localStorage.removeItem(devKey()); try { await fs.deleteDoc(fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', id)); } catch (e) { } try { const mm = await msgr(); if (mm) await mm.M.deleteToken(mm.m); } catch (e) { } pushUI(false); showToast('Notifications off for this phone'); return; }
+    try { const perm = await Notification.requestPermission(); if (perm !== 'granted') { pushUI(false, perm === 'denied' ? 'Blocked – allow notifications for this site in your phone settings' : 'Off'); return; }
+      pushUI(false, 'Turning on…'); await register(); showToast('Notifications on for this phone'); }
+    catch (e) { console.error(e); pushUI(false, 'Couldn\'t turn on: ' + (e.message || e)); }
+  };
+  el('pushPrefs').addEventListener('change', async e => { const i = e.target.closest('input[data-k]'); if (!i || !devId) return; devPrefs = { ...devPrefs, [i.dataset.k]: i.checked }; try { await fs.setDoc(fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', devId), { prefs: devPrefs, updated: fs.serverTimestamp() }, { merge: true }); } catch (err) { showToast('Couldn\'t save: ' + err.message); } });
+  el('pushTest').onclick = async () => { el('pushTest').disabled = true; try { const t = await auth.currentUser.getIdToken(); const r = await fetch(c.NOTIFY_TEST_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); const j = await r.json().catch(() => ({})); showToast(r.ok && j.sent ? 'Test sent – check your notifications' : 'Test didn\'t send (' + (r.ok ? 'no devices' : r.status) + ')'); } catch (e) { showToast('Test failed: ' + e.message); } el('pushTest').disabled = false; };
+  initPush();
 
   // ---------- wiring ----------
   function renderAll() { renderHomeFn(); renderGoals(); renderBills(); renderLoans(); renderNotes(); if (txLoaded) renderSpend(); }
