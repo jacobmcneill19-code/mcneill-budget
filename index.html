@@ -161,6 +161,115 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
 .acctrow:last-child{border-bottom:0}
 @media print{.tabbar,.toolbar,.del,.add,.btn{display:none!important}#app{padding-bottom:0}.card,.tile{break-inside:avoid}body{background:#fff}}
 </style>
+<style id="theme">
+:root{
+  --bg:#f2f3f8; --panel:#ffffff; --ink:#15161c; --muted:#6b7083; --line:#e9eaf1;
+  --good:#16a34a; --bad:#e5484d; --warn:#d97706; --accent:#4f46e5; --accent2:#7c6cff;
+  --c1:#4f46e5; --c2:#f59e0b; --c3:#10b981; --c4:#8b5cf6; --c5:#ef4444; --c6:#06b6d4; --c7:#22c55e; --c8:#94a3b8;
+  --radius:22px; --shadow:0 1px 2px rgba(17,24,39,.04),0 8px 24px rgba(17,24,39,.06);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0d0e12;--panel:#1a1b22;--ink:#f3f4f6;--muted:#9a9eb0;--line:#2a2c36;--good:#34d399;--bad:#f87171;--accent:#6d63ff;--accent2:#9b8cff;--shadow:none}
+}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg)}
+h1{font:700 28px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;margin:0}
+h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.wrap{max-width:720px;padding:18px 16px 30px}
+.card{border:0;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.note{color:var(--muted)}
+.apphead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 16px}
+.hello{color:var(--muted);font-size:14px;font-weight:600;margin-bottom:2px}
+.avatar{width:44px;height:44px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font:700 17px system-ui,sans-serif;cursor:pointer;flex:none;box-shadow:var(--shadow)}
+.toolbar{gap:10px;margin-bottom:14px;justify-content:space-between}
+.seg{background:var(--panel);border:0;box-shadow:var(--shadow);padding:4px;gap:2px}
+.seg button{border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px}
+.seg button.on{background:var(--accent);color:#fff}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 18px;margin-bottom:16px;color:#fff;background:linear-gradient(135deg,#4338ca 0%,#5b4dff 55%,#8a7bff 100%);box-shadow:0 14px 30px rgba(79,70,229,.35)}
+.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.09)}
+.hero .hlab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.hero .big,.hero .big.good,.hero .big.bad{font:700 44px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:-.03em;color:#fff;margin:6px 0 14px}
+.hero .big.bad{color:#ffd5d5}
+.hrows{display:grid;gap:8px;position:relative;z-index:1}
+.hrow{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:600}
+.hrow b{margin-left:auto;font-variant-numeric:tabular-nums}
+.hic{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);font-size:17px}
+.ringcard{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:150px;height:150px;transform:rotate(-90deg)}
+.ring .rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .rc b{font:700 24px/1.1 system-ui,sans-serif;letter-spacing:-.02em}
+.ring .rc small{font-size:10.5px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;margin-top:3px}
+.rstats{display:grid;gap:12px}
+.rstat{display:flex;align-items:center;gap:12px}
+.rstat small{display:block;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+.rstat b{font-size:16px;font-variant-numeric:tabular-nums}
+@media (max-width:380px){.ringcard{grid-template-columns:120px 1fr}.ring,.ring svg{width:120px;height:120px}}
+.ic{width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:19px;flex:none;background:color-mix(in srgb,var(--icc,var(--accent)) 16%,transparent)}
+.ic.sm{width:32px;height:32px;font-size:15px}
+.rowmain{display:flex;align-items:center;gap:12px;min-width:0}
+.rowmain>div{min-width:0;flex:1}
+#tbody td,#meTbody td{border-bottom:1px solid var(--line);padding:10px 4px}
+tr.sec td{border-bottom:0!important;padding-top:20px!important;font-size:15px}
+.sechead{display:flex;align-items:center;gap:10px;font-weight:700}
+.sechead .secsum{margin-left:auto;float:none!important}
+#tbody .nm,#meTbody .nm{font-weight:600;padding:2px 4px;min-width:0}
+#tbody input[type=number],#meTbody input[type=number]{border-radius:10px;font-weight:600}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
+.add{font-weight:600}
+#tbody,#meTbody{border-top:0}
+#pgBudget thead,#pgMe thead{display:none}
+.donutwrap{display:flex;justify-content:center;margin:4px 0 10px}
+.donut{position:relative;width:230px;height:230px}
+.donut svg{width:230px;height:230px;transform:rotate(-90deg)}
+.donut .rc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut .rc small{color:var(--muted);font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.donut .rc b{font:700 26px/1.2 system-ui,sans-serif;letter-spacing:-.02em}
+.legend2 .lrow{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.legend2 .lrow:last-child{border-bottom:0}
+.legend2 .lrow span{font-weight:600}
+.legend2 .lrow b{margin-left:auto;font-variant-numeric:tabular-nums}
+.legend2 .lrow small{color:var(--muted);width:40px;text-align:right}
+.tabbar{padding:6px 6px calc(8px + env(safe-area-inset-bottom));border-top:0;box-shadow:0 -6px 24px rgba(17,24,39,.08)}
+.tabbar button{font-size:10.5px;max-width:110px;min-width:0}
+.tabbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tabbar .fab{flex:0 0 64px;max-width:64px;margin-top:-26px;display:flex;align-items:center;justify-content:center}
+.tabbar .fab i{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(79,70,229,.45);border:4px solid var(--bg)}
+.tabbar .fab svg{stroke:#fff;width:26px;height:26px;stroke-width:2.6}
+.sheet{position:fixed;inset:0;z-index:70}
+.sheetbg{position:absolute;inset:0;background:rgba(10,10,20,.45)}
+.sheetbody{position:absolute;left:0;right:0;bottom:0;background:var(--panel);border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheetopt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:var(--bg);border-radius:16px;padding:14px;margin-bottom:10px;font:600 16px system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.sheetopt small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.profile{display:flex;align-items:center;gap:14px}
+.profile .avatar{width:58px;height:58px;font-size:22px}
+.profile b{font-size:18px;display:block}
+.listrow{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.listrow:last-child{border-bottom:0}
+.listrow .grow{flex:1;min-width:0}
+.listrow small{display:block;color:var(--muted);font-size:13px}
+.primary{border-radius:14px;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.btn{border-radius:12px;border:1px solid var(--line);font-weight:600}
+.addbtn{border-radius:18px;border:2px dashed color-mix(in srgb,var(--accent) 45%,transparent);font-weight:700}
+.tile{border:0;box-shadow:var(--shadow);border-radius:var(--radius)}
+.signin{background:radial-gradient(1200px 500px at 50% -10%,color-mix(in srgb,var(--accent) 28%,transparent),transparent),var(--bg)}
+.signin form{border:0;box-shadow:var(--shadow);border-radius:26px}
+.signin h1::before{content:"";display:block;width:52px;height:52px;border-radius:16px;margin-bottom:14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E"),linear-gradient(135deg,var(--accent),var(--accent2));background-repeat:no-repeat;background-position:center;background-size:28px,cover}
+.private{margin:0 0 14px}
+@media print{.hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apphead .avatar,.sheet{display:none!important}}
+#tbody input[type=number]{width:110px;min-width:96px}
+#sumBody td.sticky{white-space:pre-wrap!important}
+@media (max-width:600px){
+  #tbody input[type=number]{width:92px;min-width:92px}
+  #tbody .ic,#meTbody .ic:not(.sm){width:34px;height:34px;font-size:16px}
+  #tbody td:first-child,#meTbody td:first-child{width:24px;padding-right:0}
+  .rowmain{gap:9px}
+}
+tr.sec td{padding-right:10px!important}
+.loanline b{font:700 20px system-ui,sans-serif}
+
+</style>
 </head>
 <body>
 <div id="signin" class="signin" hidden>
@@ -196,21 +305,32 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
 <div id="loading" class="signin"><p class="note">Loading…</p></div>
 <div id="app" hidden>
 <div class="wrap page" id="pgHouse">
-  <h1 style="margin-bottom:20px">McNeill household budget</h1>
+  <header class="apphead"><div><div class="hello">Hey, <span class="hiName">there</span> 👋</div><h1>McNeill household</h1></div><button class="avatar" data-go="acct" aria-label="Account"><span class="avInit">•</span></button></header>
 
   <div class="toolbar">
     <span class="seg" id="period">
-      <button data-p="fortnight" class="on">Per fortnight</button>
-      <button data-p="month">Per month</button>
-      <button data-p="year">Per year</button>
+      <button data-p="fortnight" class="on">Fortnight</button>
+      <button data-p="month">Month</button>
+      <button data-p="year">Year</button>
     </span>
     <span class="note sync"></span>
   </div>
 
-  <div class="tiles">
-    <div class="tile wide"><div class="lab">Left over</div><div class="big" id="tLeft">—</div></div>
-    <div class="tile"><div class="lab">Income</div><div class="big" id="tIncome">—</div></div>
-    <div class="tile"><div class="lab">Spending &amp; savings</div><div class="big" id="tSpend">—</div></div>
+  <section class="hero" aria-label="Household summary">
+    <div class="hlab">Left over <span class="perLab">per fortnight</span></div>
+    <div class="big" id="tLeft">—</div>
+    <div class="hrows">
+      <div class="hrow"><span class="hic">💵</span><span>Income</span><b id="tIncome">—</b></div>
+      <div class="hrow"><span class="hic">🧾</span><span>Spending &amp; savings</span><b id="tSpend">—</b></div>
+    </div>
+  </section>
+  <div class="card ringcard">
+    <div class="ring" id="hRing"></div>
+    <div class="rstats">
+      <div class="rstat"><span class="ic sm" style="--icc:var(--c1)">📊</span><div><small>Income</small><b id="rInc">—</b></div></div>
+      <div class="rstat"><span class="ic sm" style="--icc:var(--c5)">🔥</span><div><small>Expenses</small><b id="rExp">—</b></div></div>
+      <div class="rstat"><span class="ic sm" style="--icc:var(--c3)">💰</span><div><small>Saving</small><b id="rSav">—</b></div></div>
+    </div>
   </div>
 
   <div class="card">
@@ -254,8 +374,26 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
     <p class="note" id="acctWhat" style="margin-top:10px"></p>
   </div>
 
+  <footer>Amounts are entered per fortnight; monthly = fortnightly × 26 ÷ 12, yearly = fortnightly × 26. Changes are saved to your shared account and appear on both of your devices. Not financial advice.</footer>
+</div>
+
+<div class="wrap page" id="pgBudget" hidden>
+  <header class="apphead"><div><div class="hello">Hey, <span class="hiName">there</span> 👋</div><h1>Budget</h1></div><button class="avatar" data-go="acct" aria-label="Account"><span class="avInit">•</span></button></header>
+  <div class="toolbar">
+    <span class="seg" id="period2">
+      <button data-p="fortnight" class="on">Fortnight</button>
+      <button data-p="month">Month</button>
+      <button data-p="year">Year</button>
+    </span>
+    <span class="note sync"></span>
+  </div>
   <div class="card">
-    <h2>Budget by item</h2>
+    <h2>Where the money goes</h2>
+    <div class="donutwrap"><div class="donut" id="donut"></div></div>
+    <div class="legend2" id="donutLegend"></div>
+  </div>
+  <div class="card">
+    <h2>All budget items</h2>
     <p class="note" style="margin-top:-6px">Untick a line to see the budget without it. <span class="est">EST</span> marks figures that are estimates rather than from your statements — replace them with real quotes.</p>
     <table>
       <thead><tr><th style="width:28px"></th><th>Item</th><th class="n" id="hAmt">Per fortnight</th><th class="n hideNarrow" id="hAlt">Per year</th><th style="width:24px"></th></tr></thead>
@@ -263,26 +401,36 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
     </table>
   </div>
 
-  <footer>Amounts are entered per fortnight; monthly = fortnightly × 26 ÷ 12, yearly = fortnightly × 26. Changes are saved to your shared account and appear on both of your devices. Not financial advice.</footer>
 </div>
 
 <div class="wrap page" id="pgMe" hidden>
-  <h1 id="meTitle">My budget</h1>
+  <header class="apphead"><div><div class="hello">Hey, <span class="hiName">there</span> 👋</div><h1 id="meTitle">My budget</h1></div><button class="avatar" data-go="acct" aria-label="Account"><span class="avInit">•</span></button></header>
   <p class="private"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only you can see this page.</p>
   <div class="toolbar">
     <span class="seg" id="mePeriod">
-      <button data-p="fortnight" class="on">Per fortnight</button>
-      <button data-p="month">Per month</button>
-      <button data-p="year">Per year</button>
+      <button data-p="fortnight" class="on">Fortnight</button>
+      <button data-p="month">Month</button>
+      <button data-p="year">Year</button>
     </span>
     <span class="note sync"></span>
   </div>
   <div id="meLoading" class="note">Loading your budget…</div>
   <div id="meBody" hidden>
-    <div class="tiles">
-      <div class="tile wide"><div class="lab">Personal money left</div><div class="big" id="meLeft">—</div></div>
-      <div class="tile"><div class="lab">Income</div><div class="big" id="meInc">—</div></div>
-      <div class="tile"><div class="lab">Budgeted</div><div class="big" id="meOut">—</div></div>
+    <section class="hero" aria-label="Your summary">
+      <div class="hlab">Personal money left <span class="perLab">per fortnight</span></div>
+      <div class="big" id="meLeft">—</div>
+      <div class="hrows">
+        <div class="hrow"><span class="hic">💵</span><span>Income</span><b id="meInc">—</b></div>
+        <div class="hrow"><span class="hic">🧾</span><span>Budgeted</span><b id="meOut">—</b></div>
+      </div>
+    </section>
+    <div class="card ringcard">
+      <div class="ring" id="meRing"></div>
+      <div class="rstats">
+        <div class="rstat"><span class="ic sm" style="--icc:var(--c1)">👛</span><div><small>Personal money</small><b id="mrBase">—</b></div></div>
+        <div class="rstat"><span class="ic sm" style="--icc:var(--c5)">🔥</span><div><small>Planned spend</small><b id="mrSpent">—</b></div></div>
+        <div class="rstat"><span class="ic sm" style="--icc:var(--c3)">🏡</span><div><small>To household</small><b id="mrHouse">—</b></div></div>
+      </div>
     </div>
     <div class="card">
       <h2>Your pay</h2>
@@ -323,17 +471,19 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
 </div>
 
 <div class="wrap page" id="pgAcct" hidden>
-  <h1 style="margin-bottom:20px">Account</h1>
+  <header class="apphead"><div><div class="hello">Settings</div><h1>Account</h1></div></header>
   <div class="card">
-    <div class="acctrow"><span>Signed in as</span><b id="who"></b></div>
-    <div class="acctrow"><span>Sync</span><span class="note sync" style="margin:0"></span></div>
+    <div class="profile"><span class="avatar" style="display:inline-flex;align-items:center;justify-content:center"><span class="avInit">•</span></span><div><b class="hiName">—</b><span class="note" id="who"></span></div></div>
   </div>
   <div class="card">
-    <h2>Install on your phone</h2>
-    <p class="note" style="font-size:14px">iPhone: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Android: open in Chrome, tap ⋮, then <b>Install app</b>.</p>
+    <div class="listrow"><span class="ic" style="--icc:var(--c3)">☁️</span><div class="grow">Sync<small>Changes save automatically</small></div><span class="note sync" style="margin:0"></span></div>
   </div>
   <div class="card">
-    <h2>Print or save as PDF</h2>
+    <div class="listrow" style="border:0;padding-top:0"><span class="ic" style="--icc:var(--c1)">📲</span><div class="grow"><b>Install on your phone</b></div></div>
+    <p class="note" style="font-size:14px;margin:0">iPhone: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Android: open in Chrome, tap ⋮, then <b>Install app</b>.</p>
+  </div>
+  <div class="card">
+    <div class="listrow" style="border:0;padding-top:0"><span class="ic" style="--icc:var(--c2)">🖨️</span><div class="grow"><b>Print or save as PDF</b></div></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="print">Household budget</button><button class="btn" id="printMe">My budget</button></div>
   </div>
   <button class="primary" id="signout" style="max-width:360px">Sign out</button>
@@ -341,13 +491,44 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
 
 <div class="toast" id="toast" role="status" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
 <nav class="tabbar" id="tabbar" aria-label="Pages">
-  <button data-pg="house" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Household</span></button>
+  <button data-pg="house" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
+  <button data-pg="budget"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/></svg><span>Budget</span></button>
+  <button class="fab" id="fab" type="button" aria-label="Add"><i><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></i></button>
   <button data-pg="me" id="meTab" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span id="meTabLabel">My budget</span></button>
   <button data-pg="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg><span>Account</span></button>
 </nav>
+<div class="sheet" id="addSheet" hidden>
+  <div class="sheetbg" data-close></div>
+  <div class="sheetbody" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="grab"></div>
+    <h2 id="sheetTitle" style="margin:0 0 14px">Add</h2>
+    <div id="sheetChoices">
+      <button class="sheetopt" id="fabMe" type="button"><span class="ic" style="--icc:var(--c2)">🛍️</span><span>Personal expense<small>Only you can see it</small></span></button>
+      <button class="sheetopt" id="fabHouse" type="button"><span class="ic" style="--icc:var(--c1)">🏡</span><span>Household item<small>Shared with both of you</small></span></button>
+    </div>
+    <form class="formgrid" id="houseAddForm" hidden>
+      <div style="grid-column:1/-1"><label for="hAddName">What is it?</label><input id="hAddName" type="text" placeholder="e.g. Pet insurance" required></div>
+      <div><label for="hAddAmt">Amount</label><input id="hAddAmt" type="number" inputmode="decimal" step="0.01" min="0" required></div>
+      <div><label for="hAddFreq">How often</label><select id="hAddFreq"><option value="2">Weekly</option><option value="1" selected>Fortnightly</option><option value="0.46153846">Monthly</option><option value="0.15384615">Quarterly</option><option value="0.03846154">Yearly</option></select></div>
+      <div><label for="hAddSec">Section</label><select id="hAddSec"><option>Housing</option><option>Bills</option><option>Subscriptions</option><option>Food</option><option>Vehicle</option><option>Debt</option><option>Savings</option><option>Income</option></select></div>
+      <div style="display:flex;gap:8px;grid-column:1/-1"><button class="primary" type="submit" style="margin:0">Add</button><button class="btn" type="button" data-close>Cancel</button></div>
+    </form>
+  </div>
+</div>
 </div>
 
 <script>
+window.SEC_ICON={Income:['💵','var(--c7)'],Housing:['🏠','var(--c1)'],Bills:['💡','var(--c5)'],Debt:['💳','var(--c4)'],Subscriptions:['📺','var(--c6)'],Food:['🛒','var(--c2)'],Vehicle:['🚗','var(--c3)'],Savings:['🐷','var(--c7)'],Household:['🏡','var(--c1)'],Personal:['🛍️','var(--c2)'],Other:['📦','var(--c8)']};
+window.ITEM_ICON=[[/loan|mortgage/i,'🏦'],[/rates/i,'🏛️'],[/water/i,'💧'],[/electric|power/i,'⚡'],[/insurance/i,'🛡️'],[/mainten|repair/i,'🛠️'],[/telstra|phone|internet/i,'📱'],[/lpg|gas/i,'🔥'],[/apple/i,'🍎'],[/spotify|music/i,'🎵'],[/disney|prime|netflix|video|stan|binge/i,'🎬'],[/grocer/i,'🛒'],[/eating|takeaway|restaurant|cafe/i,'🍽️'],[/alcohol|bottle|wine|beer/i,'🍷'],[/fuel|petrol/i,'⛽'],[/rego|registration/i,'📄'],[/servic|tyre/i,'🔧'],[/wash|parking/i,'🧽'],[/household budget/i,'🏡'],[/savings/i,'🐷'],[/pay|wage|salary/i,'💵'],[/gym|fitness/i,'🏋️'],[/cloth|hair|care/i,'👕'],[/hobb|fun/i,'🎮'],[/gift/i,'🎁']];
+window.iconFor=function(it){const m=window.ITEM_ICON.find(([re])=>re.test(it.n||''));const sec=window.SEC_ICON[it.s]||window.SEC_ICON.Other;return [m?m[1]:sec[0],sec[1]];};
+window.mkIcon=function(e,c,sm){const i=document.createElement('span');i.className='ic'+(sm?' sm':'');i.style.setProperty('--icc',c);i.textContent=e;i.setAttribute('aria-hidden','true');return i;};
+window.decorateRow=function(td,it){const inner=document.createElement('div');while(td.firstChild)inner.appendChild(td.firstChild);const w=document.createElement('div');w.className='rowmain';const ic=window.iconFor(it);w.append(window.mkIcon(ic[0],ic[1]),inner);td.appendChild(w);};
+window.decorateSec=function(td,sec){const ic=window.SEC_ICON[sec]||window.SEC_ICON.Other;const w=document.createElement('div');w.className='sechead';w.appendChild(window.mkIcon(ic[0],ic[1],true));while(td.firstChild)w.appendChild(td.firstChild);td.appendChild(w);};
+window.ringSVG=function(box,frac,color,center,label){box.replaceChildren();const C=2*Math.PI*60,f=Math.max(0,Math.min(1,frac||0));
+  box.insertAdjacentHTML('beforeend','<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="60" fill="none" stroke="var(--line)" stroke-width="14"/>'+(f>0?'<circle cx="75" cy="75" r="60" fill="none" stroke="'+color+'" stroke-width="14" stroke-linecap="round" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'"/>':'')+'</svg>');
+  const c=document.createElement('div');c.className='rc';const b=document.createElement('b');b.textContent=center;const s=document.createElement('small');s.textContent=label;c.append(b,s);box.appendChild(c);
+  box.setAttribute('role','img');box.setAttribute('aria-label',label+': '+center+', '+Math.round(f*100)+'% used');};
+
 window.showUndo=function(msg,undo){
   const t=document.getElementById('toast');document.getElementById('toastMsg').textContent=msg;t.hidden=false;
   clearTimeout(window.__toastT);const b=document.getElementById('toastUndo');
@@ -399,7 +580,7 @@ function renderTable(){
     const tr=document.createElement('tr');tr.className='sec';
     const td=document.createElement('td');td.colSpan=5;
     const sum=rows.filter(r=>r.it.on).reduce((a,r)=>a+(+r.it.v||0),0)*m;
-    td.textContent=sec;const ss=document.createElement('span');ss.className='secsum';ss.dataset.sec=sec;ss.textContent=fmt(sum);td.appendChild(ss);
+    td.textContent=sec;const ss=document.createElement('span');ss.className='secsum';ss.dataset.sec=sec;ss.textContent=fmt(sum);td.appendChild(ss);decorateSec(td,sec);
     tr.appendChild(td);tb.appendChild(tr);
     rows.forEach(({it,idx})=>{
       const r=document.createElement('tr');if(!it.on)r.className='off';
@@ -417,7 +598,7 @@ function renderTable(){
       c2.appendChild(inp);setAlt();
       const c4=document.createElement('td');const d=document.createElement('button');d.className='del';d.textContent='×';d.title='Remove line';
       d.setAttribute('aria-label','Remove '+it.n);d.onclick=()=>{const gone=items.splice(idx,1)[0];save();renderTable();update();showUndo('Removed '+gone.n,()=>{items.splice(idx,0,gone);save();renderTable();update();});};c4.appendChild(d);
-      r.append(c0,c1,c2,alt,c4);tb.appendChild(r);
+      decorateRow(c1,it);r.append(c0,c1,c2,alt,c4);tb.appendChild(r);
     });
     const ar=document.createElement('tr');const ad=document.createElement('td');ad.colSpan=5;
     const ab=document.createElement('button');ab.className='add';ab.textContent='+ Add a line to '+sec;
@@ -523,16 +704,37 @@ function drawSummary(T){
     [v/2,v,v*26/12,v*26].forEach((x,k)=>{const td=document.createElement('td');td.className='n pc'+(['week','fortnight','month','year'][k]===period?' pon':'');td.textContent=fmt(x,2);if(b)td.style.fontWeight='600';if(x<0)td.style.color='var(--bad)';tr.appendChild(td);});tb.appendChild(tr);});
   const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.textContent='Share of income saved: '+(T.income?(sav/T.income*100).toFixed(1):'0')+'%';td.style.fontWeight='600';tr.appendChild(td);tb.appendChild(tr);
 }
+function drawRing(T){
+  const m=mult();const car=items.filter(i=>i.on&&i.s==='Savings').reduce((x,i)=>x+(+i.v||0),0);
+  const exp=T.spend-car,sav=car+T.left;
+  $('rInc').textContent=fmt(T.income*m);$('rExp').textContent=fmt(exp*m);$('rSav').textContent=fmt(sav*m);
+  ringSVG($('hRing'),T.income?exp/T.income:0,'var(--accent)',fmt(T.left*m,0),'Left over');
+}
+function drawDonut(T){
+  const m=mult();const box=$('donut');const leg=$('donutLegend');if(!box)return;
+  let rows=Object.entries(T.bySec).filter(([,v])=>v>0).map(([k,v])=>({k,v}));rows.sort((a,b)=>b.v-a.v);
+  if(T.left>0)rows.push({k:'Left over',v:T.left});
+  const tot=rows.reduce((a,r)=>a+r.v,0)||1;const C=2*Math.PI*88;let off=0;
+  let svg='<svg viewBox="0 0 230 230" aria-hidden="true"><circle cx="115" cy="115" r="88" fill="none" stroke="var(--line)" stroke-width="30"/>';
+  rows.forEach(x=>{const col=x.k==='Left over'?'var(--good)':(SEC_ICON[x.k]||SEC_ICON.Other)[1];const len=C*x.v/tot;svg+='<circle cx="115" cy="115" r="88" fill="none" stroke="'+col+'" stroke-width="30" stroke-dasharray="'+Math.max(0,len-2).toFixed(1)+' '+C.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"/>';off+=len;});
+  box.innerHTML=svg+'</svg>';const c=document.createElement('div');c.className='rc';const sm=document.createElement('small');sm.textContent='Income';const b=document.createElement('b');b.textContent=fmt(T.income*m,0);c.append(sm,b);box.appendChild(c);
+  box.setAttribute('role','img');box.setAttribute('aria-label','Where the money goes: '+rows.map(x=>x.k+' '+Math.round(x.v/tot*100)+'%').join(', '));
+  leg.replaceChildren();rows.forEach(x=>{const d=document.createElement('div');d.className='lrow';const ic=x.k==='Left over'?['✨','var(--good)']:(SEC_ICON[x.k]||SEC_ICON.Other);
+    const n=document.createElement('span');n.textContent=x.k;const a=document.createElement('b');a.textContent=fmt(x.v*m);const p=document.createElement('small');p.textContent=Math.round(x.v/tot*100)+'%';d.append(mkIcon(ic[0],ic[1]),n,a,p);leg.appendChild(d);});
+}
+window.__houseAdd=(sec,n,v)=>{let last=-1;items.forEach((x,i)=>{if(x.s===sec)last=i;});items.splice(last<0?items.length:last+1,0,{s:sec,n,v,on:true,note:''});save();renderTable();update();};
+
 function update(skipTable){
   const T=totals(),m=mult();
   $('tIncome').textContent=fmt(T.income*m);$('tSpend').textContent=fmt(T.spend*m);
   const l=$('tLeft');l.textContent=fmt(T.left*m);l.className='big '+(T.left>=0?'good':'bad');
   const maxLoan=T.loan+T.left;$('tMaxLoan').textContent=fmt(Math.max(0,maxLoan),0)+' /fn';
 
-  refreshSectionSums();drawSummary(T);drawAccounts();drawFlow(T);drawShare(T);drawWeeks(T);
+  refreshSectionSums();drawSummary(T);drawAccounts();drawFlow(T);drawShare(T);drawWeeks(T);drawRing(T);drawDonut(T);
+  document.querySelectorAll('#pgHouse .perLab').forEach(x=>x.textContent=period==='fortnight'?'per fortnight':period==='month'?'per month':'per year');
 }
 
-document.querySelectorAll('#period button').forEach(b=>b.onclick=()=>{period=b.dataset.p;document.querySelectorAll('#period button').forEach(x=>x.classList.toggle('on',x===b));renderTable();update();});
+document.querySelectorAll('#period button,#period2 button').forEach(b=>b.onclick=()=>{period=b.dataset.p;document.querySelectorAll('#period button,#period2 button').forEach(x=>x.classList.toggle('on',x.dataset.p===period));renderTable();update();});
 renderTable();update();
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>update(true),150);});
 };
@@ -566,6 +768,10 @@ window.startPersonal=function(opts){
   function totals(){const o=on();const inc=o.filter(i=>i.s==='Income').reduce((a,i)=>a+(+i.v||0),0);const out=o.filter(i=>i.s!=='Income').reduce((a,i)=>a+(+i.v||0),0);return{inc,out,left:inc-out};}
   function drawTop(){
     const auto=syncAuto();const T=totals(),m=mult();
+    {const base=Math.max(0,T.inc-auto.v);const spent=on().filter(i=>i.s!=='Income'&&!isAuto(i)).reduce((a,i)=>a+(+i.v||0),0);
+     el('mrBase').textContent=fmt(base*m);el('mrSpent').textContent=fmt(spent*m);el('mrHouse').textContent=fmt(auto.v*m);
+     ringSVG(el('meRing'),base?spent/base:0,'var(--accent)',fmt(T.left*m).replace(/\.\d\d$/,''),'Left');
+     document.querySelectorAll('#pgMe .perLab').forEach(x=>x.textContent=P.period==='fortnight'?'per fortnight':P.period==='month'?'per month':'per year');}
     document.querySelectorAll('#meTbody .autoamt').forEach(x=>x.textContent=fmt(auto.v));
     el('meInc').textContent=fmt(T.inc*m);el('meOut').textContent=fmt(T.out*m);
     const l=el('meLeft');l.textContent=fmt(T.left*m);l.className='big '+(T.left>=0?'good':'bad');
@@ -593,14 +799,14 @@ window.startPersonal=function(opts){
     const secs=SECS.filter(s=>s==='Income'||s==='Personal'||s==='Savings'||P.items.some(i=>i.s===s));
     secs.forEach(s=>{
       const h=document.createElement('tr');h.className='sec';const hd=document.createElement('td');hd.colSpan=5;hd.textContent=s;
-      const ss=document.createElement('span');ss.className='secsum';ss.dataset.s=s;hd.appendChild(ss);h.appendChild(hd);tb.appendChild(h);
+      const ss=document.createElement('span');ss.className='secsum';ss.dataset.s=s;hd.appendChild(ss);decorateSec(hd,s);h.appendChild(hd);tb.appendChild(h);
       const pay=payItem();
       if(s==='Income'){const tr=document.createElement('tr');const td=document.createElement('td');td.colSpan=5;td.className='note';td.style.padding='8px';td.textContent='Your pay ('+fmt(pay?(+pay.v||0):0)+' a fortnight) is set in the Your pay box above. Add any other income here.';tr.appendChild(td);tb.appendChild(tr);}
       P.items.forEach((i,idx)=>{if(i.s!==s||i===pay)return;
         if(isAuto(i)){const tr=document.createElement('tr');const a0=document.createElement('td');a0.textContent='↻';a0.style.color='var(--accent)';a0.title='Automatic';
           const a1=document.createElement('td');const nm=document.createElement('span');nm.className='nm';nm.style.cursor='default';nm.classList.add('fixed');nm.textContent=i.n;a1.appendChild(nm);const n=document.createElement('div');n.className='note';n.textContent=i.note;a1.appendChild(n);
           const a2=document.createElement('td');a2.className='n';const am=document.createElement('div');am.className='autoamt';am.style.fontWeight='600';am.textContent=fmt(+i.v||0);const fq=document.createElement('div');fq.className='note';fq.textContent='Fortnightly · automatic';a2.append(am,fq);
-          const a3=document.createElement('td');a3.className='n hideNarrow alt';a3.dataset.i=idx;tr.append(a0,a1,a2,a3,document.createElement('td'));tb.appendChild(tr);return;}
+          const a3=document.createElement('td');a3.className='n hideNarrow alt';a3.dataset.i=idx;a0.textContent='';decorateRow(a1,i);tr.append(a0,a1,a2,a3,document.createElement('td'));tb.appendChild(tr);return;}
         const tr=document.createElement('tr');if(i.on===false)tr.className='off';
         const c0=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.checked=i.on!==false;cb.setAttribute('aria-label','Include '+i.n);
         cb.onchange=()=>{i.on=cb.checked;tr.className=cb.checked?'':'off';drawTop();save();};c0.appendChild(cb);
@@ -614,7 +820,7 @@ window.startPersonal=function(opts){
         const c3=document.createElement('td');c3.className='n hideNarrow alt';c3.dataset.i=idx;
         const c4=document.createElement('td');const d=document.createElement('button');d.className='del';d.textContent='✕';d.title='Remove line';d.setAttribute('aria-label','Remove '+i.n);
         d.onclick=()=>{const gone=P.items.splice(idx,1)[0];renderTable();drawTop();save();showUndo('Removed '+gone.n,()=>{P.items.splice(idx,0,gone);renderTable();drawTop();save();});};c4.appendChild(d);
-        tr.append(c0,c1,c2,c3,c4);tb.appendChild(tr);
+        decorateRow(c1,i);tr.append(c0,c1,c2,c3,c4);tb.appendChild(tr);
       });
       if(s==='Household')return;
       const ar=document.createElement('tr');const ad=document.createElement('td');ad.colSpan=5;const ab=document.createElement('button');ab.className='add';ab.textContent='+ Add a line to '+s;
@@ -777,22 +983,36 @@ function startPersonalSync() {
     $('meLoading').textContent = err.code === 'permission-denied' ? 'This account doesn\'t have a personal budget yet.' : 'Couldn\'t load your budget: ' + err.message;
   });
 }
-const PAGES = { house: 'pgHouse', me: 'pgMe', acct: 'pgAcct' };
+const PAGES = { house: 'pgHouse', budget: 'pgBudget', me: 'pgMe', acct: 'pgAcct' };
 function go(pg, push) {
   if (!PAGES[pg]) pg = 'house';
   Object.entries(PAGES).forEach(([k, id]) => $(id).hidden = k !== pg);
-  document.querySelectorAll('#tabbar button').forEach(b => { const on = b.dataset.pg === pg; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#tabbar button[data-pg]').forEach(b => { const on = b.dataset.pg === pg; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   if (pg === 'me') startPersonalSync();
-  if (pg === 'house') window.dispatchEvent(new Event('resize'));
+  if (pg === 'house' || pg === 'budget') window.dispatchEvent(new Event('resize'));
   if (push && location.hash !== '#' + pg) history.pushState(null, '', '#' + pg);
   window.scrollTo(0, 0);
 }
 function setupPages() {
   const n = firstName();
-  $('meTabLabel').textContent = n === 'My' ? 'My budget' : n + '\'s budget';
+  $('meTabLabel').textContent = n === 'My' ? 'Mine' : n;
   $('meTab').hidden = false;
-  document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.pg, true));
-  $('print').onclick = () => { go('house', true); setTimeout(() => window.print(), 400); };
+  document.querySelectorAll('.hiName').forEach(x => x.textContent = n === 'My' ? 'there' : n);
+  document.querySelectorAll('.avInit').forEach(x => x.textContent = (n === 'My' ? (auth.currentUser.email || '?') : n).charAt(0).toUpperCase());
+  document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go, true));
+  const sheet = $('addSheet');
+  const openSheet = () => { $('sheetChoices').hidden = false; $('houseAddForm').hidden = true; $('sheetTitle').textContent = 'Add'; sheet.hidden = false; $('fabMe').focus(); };
+  const closeSheet = () => { sheet.hidden = true; };
+  $('fab').onclick = openSheet;
+  sheet.querySelectorAll('[data-close]').forEach(x => x.onclick = closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+  $('fabMe').onclick = () => { closeSheet(); go('me', true); const t = setInterval(() => { if (!$('meBody').hidden) { clearInterval(t); $('meAddToggle').click(); $('meAddCard').scrollIntoView({ block: 'center' }); } }, 100); setTimeout(() => clearInterval(t), 5000); };
+  $('fabHouse').onclick = () => { $('sheetChoices').hidden = true; $('houseAddForm').hidden = false; $('sheetTitle').textContent = 'Add a household item'; $('hAddName').focus(); };
+  $('houseAddForm').onsubmit = e => { e.preventDefault(); const nm = $('hAddName').value.trim(), a = parseFloat($('hAddAmt').value); if (!nm || !(a >= 0)) return;
+    window.__houseAdd($('hAddSec').value, nm, Math.round(a * parseFloat($('hAddFreq').value) * 100) / 100); $('hAddName').value = ''; $('hAddAmt').value = ''; closeSheet(); go('budget', true); };
+
+  document.querySelectorAll('#tabbar button[data-pg]').forEach(b => b.onclick = () => go(b.dataset.pg, true));
+  $('print').onclick = () => { go('budget', true); setTimeout(() => window.print(), 400); };
   $('printMe').onclick = () => { go('me', true); setTimeout(() => window.print(), 900); };
   window.addEventListener('popstate', () => go(location.hash.slice(1)));
   go(location.hash.slice(1));
