@@ -1091,6 +1091,7 @@ function startExtras(data) {
     try {
       extras3 = initExtras3({ db, auth, HOUSEHOLD_ID, fs: { doc, setDoc, getDoc, getDocs, collection, serverTimestamp }, go, setSync, firstName, confirm: confirmSheet,
         registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f), getHouseholdItems: () => householdItems,
+        setPersonal: async items => { await setDoc(doc(db, 'personal', auth.currentUser.uid), { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items))); },
         getPersonalItems: async () => (window.__personalGet && window.__personalGet()) || (await getDoc(doc(db, 'personal', auth.currentUser.uid)).then(s => s.exists() ? s.data().items : [])),
         hh: extras });
       extras3.onHousehold(data);
