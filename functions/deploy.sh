@@ -10,9 +10,9 @@ SA=$PN-compute@developer.gserviceaccount.com
 echo "== permissions"
 gcloud projects add-iam-policy-binding $P --member=serviceAccount:$SA --role=roles/cloudbuild.builds.builder --condition=None -q >/dev/null || true
 echo "== deploying notify (hourly job)"
-gcloud functions deploy notify --gen2 --runtime=nodejs20 --region=$R --source=. --entry-point=notify --trigger-http --no-allow-unauthenticated --memory=256Mi --timeout=120s --service-account=$SA --quiet >/dev/null
+gcloud functions deploy notify --gen2 --runtime=nodejs24 --region=$R --source=. --entry-point=notify --trigger-http --no-allow-unauthenticated --memory=256Mi --timeout=120s --service-account=$SA --quiet >/dev/null
 echo "== deploying notifytest (Send a test button)"
-gcloud functions deploy notifytest --gen2 --runtime=nodejs20 --region=$R --source=. --entry-point=notifytest --trigger-http --allow-unauthenticated --memory=256Mi --service-account=$SA --quiet >/dev/null
+gcloud functions deploy notifytest --gen2 --runtime=nodejs24 --region=$R --source=. --entry-point=notifytest --trigger-http --allow-unauthenticated --memory=256Mi --service-account=$SA --quiet >/dev/null
 URL=$(gcloud functions describe notify --gen2 --region=$R --format='value(serviceConfig.uri)')
 gcloud run services add-iam-policy-binding notify --region=$R --member=serviceAccount:$SA --role=roles/run.invoker --quiet >/dev/null
 echo "== hourly schedule"
