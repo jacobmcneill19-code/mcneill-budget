@@ -175,6 +175,8 @@ const ACCT_HTML = `
       <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="payday"><div class="grow"><b>Pay day summary</b><small>8am on each pay day</small></div></label>
       <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="weekly"><div class="grow"><b>Weekly summary</b><small>Sunday 6pm</small></div></label>
       <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="over"><div class="grow"><b>Over budget warning</b><small>When a section goes over this fortnight</small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="transfers"><div class="grow"><b>Pay-day transfers</b><small>What to move to each account, 8am on your pay day</small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="car"><div class="grow"><b>Car reminders</b><small>A week before a service or check is due</small></div></label>
       <div class="mini"><button type="button" id="pushTest">📨 Send a test</button></div>
     </div>
   </div>
@@ -227,11 +229,11 @@ export function initExtras(c) {
   const fnStart = i => new Date(anchor().getTime() + i * 14 * DAY);
   const curFn = () => fnIndex(new Date());
 
-  const timers = {};
+  const timers = {}, pending = {};
   function saveField(k, v) {
-    H[k] = v; clearTimeout(timers[k]); c.setSync('Saving…');
+    H[k] = v; pending[k] = v; clearTimeout(timers[k]); c.setSync('Saving…');
     timers[k] = setTimeout(async () => {
-      try { await fs.setDoc(ref, { [k]: v, updatedAt: fs.serverTimestamp(), updatedBy: auth.currentUser.email }, { merge: true }); c.setSync('All changes saved'); }
+      try { await fs.setDoc(ref, { [k]: v, updatedAt: fs.serverTimestamp(), updatedBy: auth.currentUser.email }, { merge: true }); if (pending[k] === v) delete pending[k]; c.setSync('All changes saved'); }
       catch (e) { c.setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'no access' : e.message)); }
     }, 400);
   }
@@ -325,7 +327,7 @@ export function initExtras(c) {
     catch (e) { msg.textContent = 'Couldn\'t save: ' + e.message; return; }
     const unc = TX.filter(t => t.c === 'Uncategorised').length;
     msg.textContent = `Added ${added} transaction${added === 1 ? '' : 's'}` + (dup ? `, skipped ${dup} already imported` : '') + '.' + (unc ? ` ${unc} need a category – see "Uncategorised" below.` : '');
-    renderSpend(); renderHomeFn();
+    renderSpend(); renderHomeFn(); c.txChanged && c.txChanged();
   }
 
   // ---------- actuals ----------
@@ -385,7 +387,7 @@ export function initExtras(c) {
     const months = new Set(TX.filter(x => merchantKey(x.t) === key || x === t).map(x => x.d.slice(0, 7)));
     try { await saveMonths([...months]); } catch (err) { el('spMsg').textContent = err.message; }
     if (n) el('spMsg').textContent = `Also moved ${n} other "${key.toLowerCase()}" transaction${n === 1 ? '' : 's'} to ${t.c}, and future ones will go there too.`;
-    renderSpend(); renderHomeFn();
+    renderSpend(); renderHomeFn(); c.txChanged && c.txChanged();
   });
   el('spFile').onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) importCSVFiles(f); };
   el('spFilter').onchange = renderTxList;
@@ -594,7 +596,7 @@ export function initExtras(c) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 5 * 60000) { try { if (localStorage.getItem(lockKey())) { lockOK = false; showLock(); } } catch (e) { } } });
 
   // ---------- push notifications ----------
-  const PREF_DEFAULT = { bills: true, payday: true, weekly: true, over: true };
+  const PREF_DEFAULT = { bills: true, payday: true, weekly: true, over: true, transfers: true, car: true };
   const devKey = () => 'mb-push-' + (auth.currentUser ? auth.currentUser.uid : '');
   const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -645,5 +647,5 @@ export function initExtras(c) {
   function renderAll() { renderHomeFn(); renderGoals(); renderBills(); renderLoans(); renderNotes(); if (txLoaded) renderSpend(); }
   c.onPage(pg => { if (pg === 'spend') loadTX().then(renderSpend); if (pg === 'bills') renderBills(); if (pg === 'loans') renderLoans(); if (pg === 'goals') renderGoals(); });
   loadTX().then(() => { renderHomeFn(); renderSpend(); });
-  return { onHousehold(data) { H = Object.assign({}, data || {}); renderAll(); } };
+  return { onHousehold(data) { H = Object.assign({}, data || {}, pending); renderAll(); }, getTX: () => TX, loadTX: () => loadTX(), saveTXMonth: async m => { await saveMonths([m]); c.txChanged && c.txChanged(); } };
 }

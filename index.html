@@ -164,12 +164,12 @@ select.freq{padding:4px 6px;background:transparent;width:auto;font-size:13px}
 <style id="theme">
 :root{
   --bg:#f2f3f8; --panel:#ffffff; --ink:#15161c; --muted:#6b7083; --line:#e9eaf1;
-  --good:#16a34a; --bad:#e5484d; --warn:#d97706; --accent:#4f46e5; --accent2:#7c6cff;
+  --good:#16a34a; --bad:#e5484d; --warn:#d97706; --accent:#059669; --accent2:#10b981;
   --c1:#4f46e5; --c2:#f59e0b; --c3:#10b981; --c4:#8b5cf6; --c5:#ef4444; --c6:#06b6d4; --c7:#22c55e; --c8:#94a3b8;
   --radius:22px; --shadow:0 1px 2px rgba(17,24,39,.04),0 8px 24px rgba(17,24,39,.06);
 }
 @media (prefers-color-scheme: dark){
-  :root{--bg:#0d0e12;--panel:#1a1b22;--ink:#f3f4f6;--muted:#9a9eb0;--line:#2a2c36;--good:#34d399;--bad:#f87171;--accent:#6d63ff;--accent2:#9b8cff;--shadow:none}
+  :root{--bg:#0d0e12;--panel:#1a1b22;--ink:#f3f4f6;--muted:#9a9eb0;--line:#2a2c36;--good:#34d399;--bad:#f87171;--accent:#34d399;--accent2:#6ee7b7;--shadow:none}
 }
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg)}
 h1{font:700 28px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;margin:0}
@@ -184,7 +184,7 @@ h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
 .seg{background:var(--panel);border:0;box-shadow:var(--shadow);padding:4px;gap:2px}
 .seg button{border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px}
 .seg button.on{background:var(--accent);color:#fff}
-.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 18px;margin-bottom:16px;color:#fff;background:linear-gradient(135deg,#4338ca 0%,#5b4dff 55%,#8a7bff 100%);box-shadow:0 14px 30px rgba(79,70,229,.35)}
+.hero{position:relative;overflow:hidden;border-radius:26px;padding:22px 20px 18px;margin-bottom:16px;color:#fff;background:linear-gradient(135deg,#065f46 0%,#059669 55%,#34d399 100%);box-shadow:0 14px 30px rgba(5,150,105,.32)}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.09)}
 .hero .hlab{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
 .hero .big,.hero .big.good,.hero .big.bad{font:700 44px/1.1 system-ui,-apple-system,sans-serif;letter-spacing:-.03em;color:#fff;margin:6px 0 14px}
@@ -233,7 +233,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .tabbar button{font-size:10.5px;max-width:110px;min-width:0}
 .tabbar button span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tabbar .fab{flex:0 0 64px;max-width:64px;margin-top:-26px;display:flex;align-items:center;justify-content:center}
-.tabbar .fab i{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(79,70,229,.45);border:4px solid var(--bg)}
+.tabbar .fab i{width:58px;height:58px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px rgba(5,150,105,.42);border:4px solid var(--bg)}
 .tabbar .fab svg{stroke:#fff;width:26px;height:26px;stroke-width:2.6}
 .sheet{position:fixed;inset:0;z-index:70}
 .sheetbg{position:absolute;inset:0;background:rgba(10,10,20,.45)}
@@ -255,7 +255,7 @@ input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
 .tile{border:0;box-shadow:var(--shadow);border-radius:var(--radius)}
 .signin{background:radial-gradient(1200px 500px at 50% -10%,color-mix(in srgb,var(--accent) 28%,transparent),transparent),var(--bg)}
 .signin form{border:0;box-shadow:var(--shadow);border-radius:26px}
-.signin h1::before{content:"";display:block;width:60px;height:60px;border-radius:16px;margin-bottom:14px;background:url("icons/icon-192.png") center/cover no-repeat;box-shadow:0 8px 20px rgba(6,95,70,.3)}
+.signin h1::before{content:"";display:block;width:52px;height:52px;border-radius:16px;margin-bottom:14px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E"),linear-gradient(135deg,var(--accent),var(--accent2));background-repeat:no-repeat;background-position:center;background-size:28px,cover}
 .private{margin:0 0 14px}
 @media print{.hero{box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.apphead .avatar,.sheet{display:none!important}}
 #tbody input[type=number]{width:110px;min-width:96px}
@@ -270,6 +270,8 @@ tr.sec td{padding-right:10px!important}
 .loanline b{font:700 20px system-ui,sans-serif}
 a{color:var(--accent);font-weight:600}
 .btn{background:var(--bg);color:var(--ink)}
+
+@media (prefers-color-scheme: dark){.seg button.on,.seg2 button.on{color:#062e22}.primary{color:#062e22}.tabbar .fab svg{stroke:#062e22}}
 
 </style>
 </head>
@@ -858,6 +860,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/fireba
 import { getAuth, updatePassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, getDoc, getDocs, deleteDoc, collection, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { initExtras } from './extras.js';
+import { initExtras2 } from './extras2.js';
 
 const $ = id => document.getElementById(id);
 const show = id => ['signin','pwchange','loading','app'].forEach(x => $(x).hidden = x !== id);
@@ -885,7 +888,7 @@ const setSync = t => document.querySelectorAll('.sync').forEach(s => {
   if (ok) { s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); }
 });
 
-let whatIfOn = false, wiItems = null, extras = null;
+let whatIfOn = false, wiItems = null, extras = null, extras2 = null;
 window.__budgetPersist = items => {
   if (whatIfOn) { wiItems = items; setSync('What-if – not saved'); return; }
   clearTimeout(timer); setSync('Saving…');
@@ -906,6 +909,7 @@ function startListening() {
     const items = data && Array.isArray(data.items) && data.items.length ? data.items : null;
     householdItems = items; people = (data && data.people) || {};
     if (extras) extras.onHousehold(data || {});
+    if (extras2) extras2.onHousehold(data || {});
     if (started && firstName() !== lastNames) applyNames();
     if (!started) {
       const u = auth.currentUser;
@@ -1032,6 +1036,7 @@ function setupPages() {
   $('print').onclick = () => { go('budget', true); setTimeout(() => window.print(), 400); };
   $('printMe').onclick = () => { go('me', true); setTimeout(() => window.print(), 900); };
   window.addEventListener('popstate', () => go(location.hash.slice(1)));
+  window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (PAGES[h]) go(h); });
   go(location.hash.slice(1));
 }
 function confirmSheet(title, text, okLabel) {
@@ -1065,7 +1070,7 @@ function startExtras(data) {
       applyHouseholdItems: items => { householdItems = items; lastWritten = JSON.stringify(items); window.__budgetApplyRemote(JSON.parse(JSON.stringify(items))); },
       getPersonal: async () => { const sn = await getDoc(doc(db, 'personal', auth.currentUser.uid)); return sn.exists() ? sn.data().items : null; },
       setPersonal: async items => { await setDoc(doc(db, 'personal', auth.currentUser.uid), { items, owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); if (meStarted && window.__personalApplyRemote) window.__personalApplyRemote(JSON.parse(JSON.stringify(items))); },
-      fixPersonalPay,
+      fixPersonalPay, txChanged: () => { if (extras2) extras2.onTX(); },
       whatIf: {
         active: () => whatIfOn,
         start: () => { whatIfOn = true; wiItems = null; setSync('What-if – not saved'); },
@@ -1074,6 +1079,12 @@ function startExtras(data) {
       }
     });
     extras.onHousehold(data);
+    try {
+      extras2 = initExtras2({ db, auth, HOUSEHOLD_ID, fs: { doc, setDoc, getDoc, deleteDoc, serverTimestamp }, go, setSync, firstName, confirm: confirmSheet,
+        registerPages: m => Object.assign(PAGES, m), onPage: f => pageHooks.push(f), getHouseholdItems: () => householdItems,
+        getTX: extras.getTX, loadTX: extras.loadTX, saveTXMonth: extras.saveTXMonth });
+      extras2.onHousehold(data);
+    } catch (e) { console.error('extras2 failed', e); }
     const h = location.hash.slice(1); if (PAGES[h]) go(h);
   } catch (e) { console.error('extras failed', e); }
 }
