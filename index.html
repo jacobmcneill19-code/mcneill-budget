@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>McNeill household budget</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2f6fb5">
@@ -103,7 +103,22 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
 .msg{font-size:14px;margin-top:12px;min-height:20px}
 .msg.bad{color:var(--bad)} .msg.good{color:var(--good)}
 [hidden]{display:none!important}
-@media print{.toolbar,.del,.add,.btn{display:none!important}.card,.tile{break-inside:avoid}body{background:#fff}}
+#app{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;justify-content:center;background:var(--panel);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.06)}
+.tabbar button{flex:1;max-width:180px;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:var(--muted);font:600 11px system-ui,sans-serif;padding:6px 4px;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabbar button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button.on{color:var(--accent)}
+.tabbar button.on svg{stroke-width:2.2}
+.tabbar button:focus-visible{outline:2px solid var(--accent)}
+.bars .row{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bars .track{height:14px;background:var(--bg);border-radius:7px;overflow:hidden}
+.bars .fill{height:100%;border-radius:7px}
+.bars .amt{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.private{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin:0 0 18px}
+.private svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2}
+.acctrow{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.acctrow:last-child{border-bottom:0}
+@media print{.tabbar,.toolbar,.del,.add,.btn{display:none!important}#app{padding-bottom:0}.card,.tile{break-inside:avoid}body{background:#fff}}
 </style>
 </head>
 <body>
@@ -122,8 +137,24 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
     <div class="msg" id="signinMsg" role="alert"></div>
   </form>
 </div>
+<div id="pwchange" class="signin" hidden>
+  <form id="pwForm" autocomplete="on">
+    <h1>Choose a new password</h1>
+    <p class="note" style="margin:0 0 6px;font-size:14px">You're signed in with a temporary password. Pick your own before continuing.</p>
+    <input type="email" id="pwUser" autocomplete="username" hidden>
+    <label for="pw1">New password</label>
+    <input id="pw1" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="pw2">Type it again</label>
+    <input id="pw2" type="password" autocomplete="new-password" minlength="8" required>
+    <p class="note">At least 8 characters.</p>
+    <button class="primary" id="pwBtn" type="submit">Save password</button>
+    <button class="linkbtn" id="pwCancel" type="button">Sign out</button>
+    <div class="msg" id="pwMsg" role="alert"></div>
+  </form>
+</div>
 <div id="loading" class="signin"><p class="note">Loading…</p></div>
-<div class="wrap" id="app" hidden>
+<div id="app" hidden>
+<div class="wrap page" id="pgHouse">
   <h1 style="margin-bottom:20px">McNeill household budget</h1>
 
   <div class="toolbar">
@@ -133,8 +164,7 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
       <button data-p="year">Per year</button>
     </span>
         <button class="btn" id="print">Print / save as PDF</button>
-    <button class="btn" id="signout">Sign out</button>
-    <span class="note" id="who"></span> <span class="note" id="syncState"></span>
+    <span class="note sync"></span>
   </div>
 
   <div class="tiles">
@@ -194,6 +224,61 @@ footer{color:var(--muted);font-size:12px;margin-top:30px}
   </div>
 
   <footer>Amounts are entered per fortnight; monthly = fortnightly × 26 ÷ 12, yearly = fortnightly × 26. Changes are saved to your shared account and appear on both of your devices. Not financial advice.</footer>
+</div>
+
+<div class="wrap page" id="pgMe" hidden>
+  <h1 id="meTitle">My budget</h1>
+  <p class="private"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Only you can see this page.</p>
+  <div class="toolbar">
+    <span class="seg" id="mePeriod">
+      <button data-p="fortnight" class="on">Per fortnight</button>
+      <button data-p="month">Per month</button>
+      <button data-p="year">Per year</button>
+    </span>
+    <button class="btn" id="meRefresh" title="Copy your pay and household share from the household budget">Update from household</button>
+    <span class="note sync"></span>
+  </div>
+  <div id="meLoading" class="note">Loading your budget…</div>
+  <div id="meBody" hidden>
+    <div class="tiles">
+      <div class="tile"><div class="lab">Income</div><div class="big" id="meInc">—</div></div>
+      <div class="tile"><div class="lab">Budgeted</div><div class="big" id="meOut">—</div></div>
+      <div class="tile"><div class="lab">Left over</div><div class="big" id="meLeft">—</div></div>
+    </div>
+    <div class="card">
+      <h2>Where your pay goes</h2>
+      <div class="bars" id="meBars"></div>
+    </div>
+    <div class="card">
+      <h2>Budget by item</h2>
+      <p class="note" style="margin-top:-6px">Amounts are per fortnight. Untick a line to leave it out. "Transfers to household accounts" is your share of the household budget; tap <b>Update from household</b> to refresh it after household changes.</p>
+      <table>
+        <thead><tr><th style="width:28px"></th><th>Item</th><th class="n">Per fortnight</th><th class="n hideNarrow" id="meAlt">Per year</th><th style="width:24px"></th></tr></thead>
+        <tbody id="meTbody"></tbody>
+      </table>
+    </div>
+    <footer>Left over here is the same money the household budget sends to the Daily savings account, so anything you budget on this page comes out of that. Not financial advice.</footer>
+  </div>
+</div>
+
+<div class="wrap page" id="pgAcct" hidden>
+  <h1 style="margin-bottom:20px">Account</h1>
+  <div class="card">
+    <div class="acctrow"><span>Signed in as</span><b id="who"></b></div>
+    <div class="acctrow"><span>Sync</span><span class="note sync" style="margin:0"></span></div>
+  </div>
+  <div class="card">
+    <h2>Install on your phone</h2>
+    <p class="note" style="font-size:14px">iPhone: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Android: open in Chrome, tap ⋮, then <b>Install app</b>.</p>
+  </div>
+  <button class="primary" id="signout" style="max-width:360px">Sign out</button>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Pages">
+  <button data-pg="house" class="on" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Household</span></button>
+  <button data-pg="me" id="meTab" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg><span id="meTabLabel">My budget</span></button>
+  <button data-pg="acct"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.3-2 3.2-3 5.5-3s4.2 1 5.5 3"/></svg><span>Account</span></button>
+</nav>
 </div>
 
 <script>
@@ -380,14 +465,80 @@ renderTable();update();
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>update(true),150);});
 };
 </script>
+<script>
+window.startPersonal=function(opts){
+  const el=id=>document.getElementById(id);
+  const SECS=['Income','Household','Personal','Bills','Savings','Other'];
+  const COL={Household:'var(--c1)',Personal:'var(--c2)',Bills:'var(--c5)',Savings:'var(--c3)',Other:'var(--c8)'};
+  const P={items:opts.items,period:'fortnight',pending:false};
+  const mult=()=>P.period==='fortnight'?1:P.period==='month'?26/12:26;
+  const fmt=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+  let st;const save=()=>{clearTimeout(st);st=setTimeout(()=>opts.persist(P.items),300);};
+  const on=()=>P.items.filter(i=>i.on!==false);
+  function totals(){const o=on();const inc=o.filter(i=>i.s==='Income').reduce((a,i)=>a+(+i.v||0),0);const out=o.filter(i=>i.s!=='Income').reduce((a,i)=>a+(+i.v||0),0);return{inc,out,left:inc-out};}
+  function drawTop(){
+    const T=totals(),m=mult();
+    el('meInc').textContent=fmt(T.inc*m);el('meOut').textContent=fmt(T.out*m);
+    const l=el('meLeft');l.textContent=fmt(T.left*m);l.className='big '+(T.left>=0?'good':'bad');
+    el('meAlt').textContent=P.period==='fortnight'?'Per year':P.period==='month'?'Per month':'Per year';
+    const b=el('meBars');b.replaceChildren();
+    const rows=SECS.filter(s=>s!=='Income').map(s=>[s,on().filter(i=>i.s===s).reduce((a,i)=>a+(+i.v||0),0),COL[s]]).filter(r=>r[1]);
+    rows.push(['Left over',T.left,'var(--good)']);
+    rows.forEach(([n,v,c])=>{
+      const r=document.createElement('div');r.className='row';
+      const a=document.createElement('span');a.textContent=n;
+      const t=document.createElement('div');t.className='track';const f=document.createElement('div');f.className='fill';
+      f.style.width=(T.inc>0?Math.max(0,Math.min(100,v/T.inc*100)):0)+'%';f.style.background=v<0?'var(--bad)':c;t.appendChild(f);
+      const x=document.createElement('span');x.className='amt';x.textContent=fmt(v*m)+(T.inc>0?' · '+Math.round(v/T.inc*100)+'%':'');if(v<0)x.style.color='var(--bad)';
+      r.append(a,t,x);b.appendChild(r);
+    });
+    document.querySelectorAll('#meTbody .alt').forEach(td=>{const i=P.items[+td.dataset.i];td.textContent=fmt((+i.v||0)*(P.period==='fortnight'?26:mult()));});
+    document.querySelectorAll('#meTbody .secsum').forEach(sp=>{sp.textContent=fmt(on().filter(i=>i.s===sp.dataset.s).reduce((a,i)=>a+(+i.v||0),0));});
+  }
+  function renderTable(){
+    const tb=el('meTbody');tb.replaceChildren();
+    const secs=SECS.filter(s=>s==='Income'||s==='Personal'||s==='Savings'||P.items.some(i=>i.s===s));
+    secs.forEach(s=>{
+      const h=document.createElement('tr');h.className='sec';const hd=document.createElement('td');hd.colSpan=5;hd.textContent=s;
+      const ss=document.createElement('span');ss.className='secsum';ss.dataset.s=s;hd.appendChild(ss);h.appendChild(hd);tb.appendChild(h);
+      P.items.forEach((i,idx)=>{if(i.s!==s)return;
+        const tr=document.createElement('tr');if(i.on===false)tr.className='off';
+        const c0=document.createElement('td');const cb=document.createElement('input');cb.type='checkbox';cb.checked=i.on!==false;cb.setAttribute('aria-label','Include '+i.n);
+        cb.onchange=()=>{i.on=cb.checked;tr.className=cb.checked?'':'off';drawTop();save();};c0.appendChild(cb);
+        const c1=document.createElement('td');const nm=document.createElement('span');nm.className='nm';nm.contentEditable='true';nm.textContent=i.n;
+        nm.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();nm.blur();}};nm.onblur=()=>{const t=nm.textContent.trim();if(t&&t!==i.n){i.n=t;save();}};c1.appendChild(nm);
+        if(i.note){const n=document.createElement('div');n.className='note';n.textContent=i.note;c1.appendChild(n);}
+        const c2=document.createElement('td');c2.className='n';const inp=document.createElement('input');inp.type='number';inp.step='0.01';inp.inputMode='decimal';inp.value=(+i.v||0).toFixed(2);inp.setAttribute('aria-label',i.n+' per fortnight');
+        inp.oninput=()=>{i.v=parseFloat(inp.value)||0;drawTop();save();};inp.onblur=()=>{inp.value=(+i.v||0).toFixed(2);};c2.appendChild(inp);
+        const c3=document.createElement('td');c3.className='n hideNarrow alt';c3.dataset.i=idx;
+        const c4=document.createElement('td');const d=document.createElement('button');d.className='del';d.textContent='✕';d.title='Remove line';d.setAttribute('aria-label','Remove '+i.n);
+        d.onclick=()=>{P.items.splice(idx,1);renderTable();drawTop();save();};c4.appendChild(d);
+        tr.append(c0,c1,c2,c3,c4);tb.appendChild(tr);
+      });
+      const ar=document.createElement('tr');const ad=document.createElement('td');ad.colSpan=5;const ab=document.createElement('button');ab.className='add';ab.textContent='+ Add a line to '+s;
+      ab.onclick=()=>{P.items.push({s,n:'New item',v:0,on:true});renderTable();drawTop();save();const all=document.querySelectorAll('#meTbody .nm');const last=[...all].filter(x=>x.textContent==='New item').pop();if(last){last.focus();document.getSelection().selectAllChildren(last);}};
+      ad.appendChild(ab);ar.appendChild(ad);tb.appendChild(ar);
+    });
+  }
+  el('mePeriod').querySelectorAll('button').forEach(b=>b.onclick=()=>{P.period=b.dataset.p;el('mePeriod').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));drawTop();});
+  el('meRefresh').onclick=()=>{
+    const fresh=opts.fromHousehold();if(!fresh)return;
+    ['Take-home pay','Transfers to household accounts'].forEach(n=>{const f=fresh.find(x=>x.n===n);const cur=P.items.find(x=>x.n===n);if(cur)cur.v=f.v;else P.items.unshift(f);});
+    renderTable();drawTop();save();
+  };
+  el('meTbody').addEventListener('focusout',()=>setTimeout(()=>{if(P.pending&&!el('meTbody').contains(document.activeElement)){P.pending=false;renderTable();drawTop();}},50));
+  window.__personalApplyRemote=items=>{P.items=items;if(el('meTbody').contains(document.activeElement)){P.pending=true;drawTop();return;}renderTable();drawTop();};
+  el('meLoading').hidden=true;el('meBody').hidden=false;renderTable();drawTop();
+};
+</script>
 <script type="module">
 import { firebaseConfig, HOUSEHOLD_ID } from './config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import { getAuth, updatePassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signInWithEmailAndPassword, signOut, sendPasswordResetEmail, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, onSnapshot, setDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 const $ = id => document.getElementById(id);
-const show = id => ['signin','loading','app'].forEach(x => $(x).hidden = x !== id);
+const show = id => ['signin','pwchange','loading','app'].forEach(x => $(x).hidden = x !== id);
 const msg = (t, cls) => { const m = $('signinMsg'); m.textContent = t; m.className = 'msg ' + (cls || 'bad'); };
 
 if (!firebaseConfig || !firebaseConfig.apiKey || firebaseConfig.apiKey.startsWith('PASTE')) {
@@ -404,15 +555,15 @@ try { db = initializeFirestore(app, { localCache: persistentLocalCache({ tabMana
 catch (e) { db = initializeFirestore(app, {}); }
 const ref = doc(db, 'households', HOUSEHOLD_ID);
 
-let started = false, unsub = null, timer = null, lastWritten = '';
-const setSync = t => { const s = $('syncState'); if (s) s.textContent = t; };
+let pwJustSet = false, started = false, unsub = null, timer = null, lastWritten = '';
+const setSync = t => document.querySelectorAll('.sync').forEach(s => s.textContent = t);
 
 window.__budgetPersist = items => {
   clearTimeout(timer); setSync('Saving…');
   timer = setTimeout(async () => {
     const payload = JSON.stringify(items); lastWritten = payload;
     try {
-      await setDoc(ref, { items: JSON.parse(payload), updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null });
+      await setDoc(ref, { items: JSON.parse(payload), updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null }, { merge: true });
       setSync(navigator.onLine ? 'All changes saved' : 'Saved on this device – will sync when online');
     } catch (e) { setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'this account doesn\'t have access' : e.message)); }
   }, 600);
@@ -424,11 +575,15 @@ function startListening() {
   unsub = onSnapshot(ref, { includeMetadataChanges: false }, snap => {
     const data = snap.exists() ? snap.data() : null;
     const items = data && Array.isArray(data.items) && data.items.length ? data.items : null;
+    householdItems = items; people = (data && data.people) || {};
     if (!started) {
+      const u = auth.currentUser;
+      const usesPassword = u && (u.providerData || []).some(pd => pd.providerId === 'password');
+      if (usesPassword && !pwJustSet && !((data && data.passwordSet) || {})[u.uid]) { $('pwUser').value = u.email || ''; show('pwchange'); return; }
       started = true;
       window.__budgetInitial = items || null;
       window.startBudget();
-      show('app'); setSync('All changes saved');
+      show('app'); setSync('All changes saved'); setupPages();
       return;
     }
     if (snap.metadata.hasPendingWrites || !items) return;
@@ -442,10 +597,89 @@ function startListening() {
   });
 }
 
+// ---------- pages, personal budget ----------
+let householdItems = null, people = {}, meUnsub = null, meStarted = false, meTimer = null, meLast = '';
+const firstName = () => {
+  const u = auth.currentUser; if (!u) return 'My';
+  const n = people[(u.email || '').toLowerCase()] || (u.displayName || '').split(' ')[0];
+  return n || 'My';
+};
+const r2 = v => Math.round(v * 100) / 100;
+function personalFromHousehold() {
+  const h = (householdItems || []).filter(i => i.on !== false);
+  const name = firstName(); const re = new RegExp(name.replace(/[^a-z]/gi, ''), 'i');
+  const mine = h.find(i => i.s === 'Income' && name !== 'My' && re.test(i.n));
+  const pay = mine ? +mine.v || 0 : 0;
+  const isLoanPayer = /jacob/i.test(name);
+  let share = 0;
+  h.filter(i => i.s !== 'Income').forEach(i => { const v = +i.v || 0; share += i.loan ? (isLoanPayer ? v : 0) : v / 2; });
+  return [
+    { s: 'Income', n: 'Take-home pay', v: r2(pay), on: true },
+    { s: 'Household', n: 'Transfers to household accounts', v: r2(share), on: true, note: 'Your share of the household budget.' }
+  ];
+}
+function personalStarter() {
+  return personalFromHousehold().concat([
+    { s: 'Personal', n: 'Personal spending', v: 0, on: true },
+    { s: 'Personal', n: 'Clothes & personal care', v: 0, on: true },
+    { s: 'Personal', n: 'Hobbies & fun', v: 0, on: true },
+    { s: 'Personal', n: 'Gifts', v: 0, on: true },
+    { s: 'Savings', n: 'Personal savings', v: 0, on: true }
+  ]);
+}
+function startPersonalSync() {
+  if (meUnsub) return;
+  const meRef = doc(db, 'personal', auth.currentUser.uid);
+  const persist = items => {
+    clearTimeout(meTimer); setSync('Saving…');
+    meTimer = setTimeout(async () => {
+      const payload = JSON.stringify(items); meLast = payload;
+      try { await setDoc(meRef, { items: JSON.parse(payload), owner: auth.currentUser.email, updatedAt: serverTimestamp() }, { merge: true }); setSync(navigator.onLine ? 'All changes saved' : 'Saved on this device – will sync when online'); }
+      catch (e) { setSync('Couldn\'t save: ' + (e.code === 'permission-denied' ? 'this account doesn\'t have access' : e.message)); }
+    }, 400);
+  };
+  meUnsub = onSnapshot(meRef, snap => {
+    const items = snap.exists() && Array.isArray(snap.data().items) ? snap.data().items : null;
+    if (!meStarted) {
+      meStarted = true;
+      const start = items || personalStarter();
+      window.startPersonal({ name: firstName(), items: start, persist, fromHousehold: personalFromHousehold });
+      $('meTitle').textContent = firstName() === 'My' ? 'My budget' : firstName() + '\'s budget';
+      if (!items) persist(start);
+      return;
+    }
+    if (snap.metadata.hasPendingWrites || !items || JSON.stringify(items) === meLast) return;
+    window.__personalApplyRemote(items);
+  }, err => {
+    $('meLoading').hidden = false; $('meBody').hidden = true;
+    $('meLoading').textContent = err.code === 'permission-denied' ? 'This account doesn\'t have a personal budget yet.' : 'Couldn\'t load your budget: ' + err.message;
+  });
+}
+const PAGES = { house: 'pgHouse', me: 'pgMe', acct: 'pgAcct' };
+function go(pg, push) {
+  if (!PAGES[pg]) pg = 'house';
+  Object.entries(PAGES).forEach(([k, id]) => $(id).hidden = k !== pg);
+  document.querySelectorAll('#tabbar button').forEach(b => { const on = b.dataset.pg === pg; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (pg === 'me') startPersonalSync();
+  if (pg === 'house') window.dispatchEvent(new Event('resize'));
+  if (push && location.hash !== '#' + pg) history.pushState(null, '', '#' + pg);
+  window.scrollTo(0, 0);
+}
+function setupPages() {
+  const n = firstName();
+  $('meTabLabel').textContent = n === 'My' ? 'My budget' : n + '\'s budget';
+  $('meTab').hidden = false;
+  document.querySelectorAll('#tabbar button').forEach(b => b.onclick = () => go(b.dataset.pg, true));
+  window.addEventListener('popstate', () => go(location.hash.slice(1)));
+  go(location.hash.slice(1));
+}
+window.__seedHousehold = (items, peopleMap) => setDoc(ref, { items, people: peopleMap, updatedAt: serverTimestamp(), updatedBy: auth.currentUser ? auth.currentUser.email : null }, { merge: true });
+
 onAuthStateChanged(auth, user => {
   if (user) { $('who').textContent = user.email; startListening(); }
   else {
     if (unsub) { unsub(); unsub = null; }
+    if (meUnsub) { meUnsub(); meUnsub = null; }
     if (started) { location.reload(); return; }
     show('signin');
   }
@@ -466,6 +700,26 @@ $('googleBtn').addEventListener('click', async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
   catch (err) { const c = err.code || ''; if (!c.includes('popup-closed') && !c.includes('cancelled')) msg(c.includes('network') ? 'No internet connection.' : 'Google sign-in didn\'t work: ' + c); }
 });
+$('pwForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = $('pwMsg'); m.className = 'msg bad'; m.textContent = '';
+  const a = $('pw1').value, b = $('pw2').value;
+  if (a.length < 8) { m.textContent = 'Use at least 8 characters.'; return; }
+  if (a !== b) { m.textContent = 'The two passwords don\'t match.'; return; }
+  $('pwBtn').disabled = true; $('pwBtn').textContent = 'Saving…';
+  try {
+    await updatePassword(auth.currentUser, a);
+    await setDoc(ref, { passwordSet: { [auth.currentUser.uid]: true } }, { merge: true });
+    $('pw1').value = $('pw2').value = '';
+    pwJustSet = true;
+    if (!started) { if (unsub) { unsub(); unsub = null; } startListening(); }
+  } catch (err) {
+    const c = err.code || '';
+    m.textContent = c.includes('weak-password') ? 'That password is too weak – try a longer one.' : c.includes('requires-recent-login') ? 'Please sign out and sign in again, then choose your password.' : 'Couldn\'t save the password: ' + c;
+  }
+  $('pwBtn').disabled = false; $('pwBtn').textContent = 'Save password';
+});
+$('pwCancel').addEventListener('click', () => signOut(auth));
 $('forgot').addEventListener('click', async () => {
   const email = $('email').value.trim();
   if (!email) { msg('Type your email above first.'); return; }
