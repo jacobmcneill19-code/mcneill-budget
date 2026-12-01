@@ -172,12 +172,18 @@ const ACCT_HTML = `
     <div class="listrow" style="border:0;padding-top:0"><span class="ic" style="--icc:var(--c5)">🔔</span><div class="grow"><b>Notifications on this phone</b><small id="pushState">Off</small></div><button class="btn" type="button" id="pushToggle">Turn on</button></div>
     <p class="paynote" id="pushHint" hidden></p>
     <div id="pushPrefs" hidden>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="bills"><div class="grow"><b>Bills due soon</b><small>3 days before, at 8am</small></div></label>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="payday"><div class="grow"><b>Pay day summary</b><small>8am on each pay day</small></div></label>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="weekly"><div class="grow"><b>Weekly summary</b><small>Sunday 6pm</small></div></label>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="over"><div class="grow"><b>Over budget warning</b><small>When a section goes over this fortnight</small></div></label>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="transfers"><div class="grow"><b>Pay-day transfers</b><small>What to move to each account, 8am on your pay day</small></div></label>
-      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="car"><div class="grow"><b>Car reminders</b><small>A week before a service or check is due</small></div></label>
+      <style>#pushPrefs label.xrow:has(+[data-when]:not([hidden])){border-bottom:0;padding-bottom:2px}#pushPrefs [data-when]{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:0!important;margin-top:0!important}</style>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="bills"><div class="grow"><b>Bills due soon</b><small data-sum="bills"></small></div></label>
+      <div data-when="bills" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px 34px;font-size:13px;color:var(--muted)"><select data-a="bills.d" aria-label="Days before" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><option value="0">On the day</option><option value="1">1 day before</option><option value="2">2 days before</option><option value="3">3 days before</option><option value="5">5 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option></select> at <input type="time" step="900" data-a="bills.t" aria-label="Time" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="payday"><div class="grow"><b>Pay day summary</b><small data-sum="payday"></small></div></label>
+      <div data-when="payday" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px 34px;font-size:13px;color:var(--muted)">On each pay day at <input type="time" step="900" data-a="payday.t" aria-label="Time" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="weekly"><div class="grow"><b>Weekly summary</b><small data-sum="weekly"></small></div></label>
+      <div data-when="weekly" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px 34px;font-size:13px;color:var(--muted)">Every <select data-a="weekly.w" aria-label="Day" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><option value="0">Sunday</option><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option></select> at <input type="time" step="900" data-a="weekly.t" aria-label="Time" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="over"><div class="grow"><b>Over budget warning</b><small data-sum="over"></small></div></label>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="transfers"><div class="grow"><b>Pay-day transfers</b><small data-sum="transfers"></small></div></label>
+      <div data-when="transfers" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px 34px;font-size:13px;color:var(--muted)">On your pay day at <input type="time" step="900" data-a="transfers.t" aria-label="Time" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
+      <label class="xrow" style="cursor:pointer"><input type="checkbox" data-k="car"><div class="grow"><b>Car reminders</b><small data-sum="car"></small></div></label>
+      <div data-when="car" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:-4px 0 10px 34px;font-size:13px;color:var(--muted)"><select data-a="car.d" aria-label="Days before" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"><option value="1">1 day before</option><option value="3">3 days before</option><option value="7">1 week before</option><option value="14">2 weeks before</option><option value="30">1 month before</option></select> at <input type="time" step="900" data-a="car.t" aria-label="Time" style="font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)"></div>
       <div class="mini"><button type="button" id="pushTest">📨 Send a test</button></div>
     </div>
   </div>
@@ -598,6 +604,17 @@ export function initExtras(c) {
 
   // ---------- push notifications ----------
   const PREF_DEFAULT = { bills: true, payday: true, weekly: true, over: true, transfers: true, car: true };
+  const AT_DEFAULT = { bills: { t: '08:00', d: 3 }, payday: { t: '08:00' }, weekly: { w: 0, t: '18:00' }, transfers: { t: '08:00' }, car: { t: '08:00', d: 7 } };
+  const atOf = k => ({ ...AT_DEFAULT[k], ...((devPrefs.at || {})[k] || {}) });
+  const fmtT = t => { const [h, m] = String(t).split(':').map(Number); const ap = h < 12 ? 'am' : 'pm'; const h12 = ((h + 11) % 12) + 1; return h12 + (m ? ':' + String(m).padStart(2, '0') : '') + ap; };
+  const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const dTxt = d => (+d === 0 ? 'On the day' : +d === 7 ? '1 week before' : +d === 14 ? '2 weeks before' : +d === 30 ? '1 month before' : d + ' day' + (+d === 1 ? '' : 's') + ' before');
+  function sumOf(k) { const a = atOf(k);
+    return k === 'bills' ? `${dTxt(a.d)}, at ${fmtT(a.t)}` : k === 'payday' ? `${fmtT(a.t)} on each pay day` : k === 'weekly' ? `${DAYN[+a.w] || 'Sunday'}s at ${fmtT(a.t)}` : k === 'transfers' ? `What to move to each account, ${fmtT(a.t)} on your pay day` : k === 'car' ? `${dTxt(a.d)} a service or check is due, at ${fmtT(a.t)}` : 'When a section goes over this fortnight'; }
+  function renderWhen() { const box = el('pushPrefs');
+    box.querySelectorAll('[data-sum]').forEach(x => x.textContent = sumOf(x.dataset.sum));
+    box.querySelectorAll('[data-when]').forEach(x => x.hidden = devPrefs[x.dataset.when] === false);
+    box.querySelectorAll('[data-a]').forEach(x => { const [k, f] = x.dataset.a.split('.'); x.value = String(atOf(k)[f]); }); }
   const devKey = () => 'mb-push-' + (auth.currentUser ? auth.currentUser.uid : '');
   const isiOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -613,7 +630,7 @@ export function initExtras(c) {
   }
   function pushUI(on, msg) {
     el('pushState').textContent = msg || (on ? 'On for this phone' : 'Off'); el('pushToggle').textContent = on ? 'Turn off' : 'Turn on';
-    el('pushPrefs').hidden = !on; if (on) el('pushPrefs').querySelectorAll('input[data-k]').forEach(i => i.checked = devPrefs[i.dataset.k] !== false);
+    el('pushPrefs').hidden = !on; if (on) { el('pushPrefs').querySelectorAll('input[data-k]').forEach(i => i.checked = devPrefs[i.dataset.k] !== false); renderWhen(); }
   }
   async function register(silent) {
     const mm = await msgr(); if (!mm) { pushUI(false, 'Not supported in this browser'); return; }
@@ -640,7 +657,14 @@ export function initExtras(c) {
       pushUI(false, 'Turning on…'); await register(); showToast('Notifications on for this phone'); }
     catch (e) { console.error(e); pushUI(false, 'Couldn\'t turn on: ' + (e.message || e)); }
   };
-  el('pushPrefs').addEventListener('change', async e => { const i = e.target.closest('input[data-k]'); if (!i || !devId) return; devPrefs = { ...devPrefs, [i.dataset.k]: i.checked }; try { await fs.setDoc(fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', devId), { prefs: devPrefs, updated: fs.serverTimestamp() }, { merge: true }); } catch (err) { showToast('Couldn\'t save: ' + err.message); } });
+  el('pushPrefs').addEventListener('change', async e => {
+    if (!devId) return; const i = e.target.closest('input[data-k]'); const a = e.target.closest('[data-a]');
+    if (i) devPrefs = { ...devPrefs, [i.dataset.k]: i.checked };
+    else if (a) { const [k, f] = a.dataset.a.split('.'); let v = a.value; if (f === 't' && !/^\d{2}:\d{2}$/.test(v)) return; if (f !== 't') v = +v;
+      devPrefs = { ...devPrefs, at: { ...(devPrefs.at || {}), [k]: { ...atOf(k), [f]: v } } }; }
+    else return;
+    renderWhen();
+    try { await fs.setDoc(fs.doc(db, 'households', HOUSEHOLD_ID, 'devices', devId), { prefs: devPrefs, updated: fs.serverTimestamp() }, { merge: true }); showToast('Saved'); } catch (err) { showToast('Couldn\'t save: ' + err.message); } });
   el('pushTest').onclick = async () => { el('pushTest').disabled = true; try { const t = await auth.currentUser.getIdToken(); const r = await fetch(c.NOTIFY_TEST_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + t } }); const j = await r.json().catch(() => ({})); showToast(r.ok && j.sent ? 'Test sent – check your notifications' : 'Test didn\'t send (' + (r.ok ? 'no devices' : r.status) + ')'); } catch (e) { showToast('Test failed: ' + e.message); } el('pushTest').disabled = false; };
   initPush();
 
