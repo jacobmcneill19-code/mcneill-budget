@@ -1,7 +1,8 @@
 // Push notifications for the McNeill budget app.
-// notify      – runs every hour (Cloud Scheduler). Sends bill reminders (8am, 3 days before),
-//               pay-day summaries (8am on pay days), a Sunday 6pm weekly summary and
-//               over-budget warnings (any hour, once per section per fortnight).
+// notify      – runs every 15 minutes (Cloud Scheduler). Sends bill reminders, pay-day summaries,
+//               a weekly summary and pay-day transfers at the time each phone chose (defaults: bills 8am
+//               3 days before, pay day 8am, Sunday 6pm), car reminders, and over-budget warnings
+//               (any time, once per section per fortnight).
 // notifytest  – called from the app's "Send a test" button; verifies the caller's Firebase sign-in.
 // All times are Adelaide time. No budget figures are stored in this file.
 const functions = require('@google-cloud/functions-framework');
@@ -15,9 +16,15 @@ const MEMBERS = ['jacob.mcneill19@gmail.com', 'cassandra.deed-cole@outlook.com']
 
 const money = v => '$' + (Math.round(v * 100) / 100).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 function localNow() {
-  const p = Object.fromEntries(new Intl.DateTimeFormat('en-AU', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date()).map(x => [x.type, x.value]));
-  return { ymd: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, weekday: p.weekday };
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-AU', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { ymd: `${p.year}-${p.month}-${p.day}`, hour: +p.hour, weekday: p.weekday, mins: +p.hour * 60 + +p.minute, dow: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday.slice(0, 3)) };
 }
+// Each phone picks its own time (and days' warning / weekday) per reminder type; defaults match the old fixed times.
+const AT_DEFAULT = { bills: { t: '08:00', d: 3 }, payday: { t: '08:00' }, weekly: { w: 0, t: '18:00' }, transfers: { t: '08:00' }, car: { t: '08:00', d: 7 } };
+const atOf = (dv, k) => ({ ...AT_DEFAULT[k], ...(((dv.prefs || {}).at || {})[k] || {}) });
+const tmin = t => { const [h, m] = String(t || '').split(':').map(Number); return (h >= 0 && h < 24 ? h : 8) * 60 + (m >= 0 && m < 60 ? m : 0); };
+const clampD = (v, def, max) => { const n = Math.round(+v); return n >= 0 && n <= max ? n : def; };
+function timeDue(dv, k, now, force) { if (force === k) return true; const a = atOf(dv, k); if (k === 'weekly' && now.dow !== +a.w) return false; const t = tmin(a.t); return now.mins >= t && now.mins < t + 120; }
 const dnum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 86400000; };
 const ymdOf = n => new Date(n * 86400000).toISOString().slice(0, 10);
 const niceDay = n => new Date(n * 86400000).toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -65,32 +72,37 @@ async function run(force) {
   const { H, TX, DEV } = await loadState();
   const stateRef = db.doc(`households/${HOUSE}/system/notify`); const ss = await stateRef.get(); const sent = (ss.exists && ss.data().sent) || {};
   const once = async (key, fn) => { if (sent[key]) return 0; const n = await fn(); sent[key] = Date.now(); return n; };
+  const sendDue = async (kind, key, devs, title, body, tag) => {
+    const due = devs.filter(d => d.token && (!d.prefs || d.prefs[kind] !== false) && timeDue(d, kind, now, force) && !sent[key + ':' + d.id]);
+    if (!due.length) return 0; const n = await send(due, kind, title, body, tag); due.forEach(d => { sent[key + ':' + d.id] = Date.now(); }); return n; };
+  const byDays = (kind, def, max) => { const g = {}; DEV.forEach(d => { const n = clampD(atOf(d, kind).d, def, max); (g[n] = g[n] || []).push(d); }); return g; };
+  const dueWord = (n, d) => n === 0 ? 'today' : n === 1 ? 'tomorrow' : niceDay(d).split(',')[0];
   const log = [];
   const F = fortnight(H, today);
 
-  // 1. Bills due in 3 days (8am)
-  if (now.hour === 8 || force === 'bills') {
-    const due = []; (H.bills || []).forEach(b => billDates(b, today + 3, today + 3).forEach(d => due.push({ b, d })));
-    for (const { b, d } of due) log.push(['bill', b.name, await once(`bill:${b.id}:${ymdOf(d)}`, () => send(DEV, 'bills', `${b.name} due ${niceDay(d).split(',')[0]}`, `${money(b.amount)} is due on ${niceDay(d)}.`, 'bill-' + b.id))]);
+  // 1. Bills – each phone's chosen days before and time (default 3 days, 8am)
+  for (const [n, devs] of Object.entries(byDays('bills', 3, 30))) {
+    const due = []; (H.bills || []).forEach(b => billDates(b, today + +n, today + +n).forEach(d => due.push({ b, d })));
+    for (const { b, d } of due) log.push(['bill', b.name, await sendDue('bills', `bill:${b.id}:${ymdOf(d)}`, devs, `${b.name} due ${dueWord(+n, d)}`, `${money(b.amount)} is due on ${niceDay(d)}.`, 'bill-' + b.id)]);
   }
-  // 2. Pay-day summaries (8am)
-  if (now.hour === 8 || force === 'payday') {
+  // 2. Pay-day summaries (each phone's time, default 8am)
+  {
     const dayInFn = today - F.start;
     if (dayInFn === 0 || force === 'payday') {
       const S = spend(H, TX, F.start - 14, F.start);
       const top = Object.entries(S.by).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([k, v]) => `${k} ${money(v)}`).join(', ');
-      log.push(['payday', await once(`pay:${now.ymd}`, () => send(DEV, 'payday', "Jacob's pay day – fortnight wrap-up", S.total ? `Last fortnight you spent ${money(S.total)} of ${money(S.budgetTotal)} budgeted${top ? '. Biggest: ' + top : ''}.` : 'New fortnight started. Import last fortnight\'s statement to see how you went.'))]);
+      log.push(['payday', await sendDue('payday', `pay:${now.ymd}`, DEV, "Jacob's pay day – fortnight wrap-up", S.total ? `Last fortnight you spent ${money(S.total)} of ${money(S.budgetTotal)} budgeted${top ? '. Biggest: ' + top : ''}.` : 'New fortnight started. Import last fortnight\'s statement to see how you went.')]);
     } else if (dayInFn === 7) {
       const S = spend(H, TX, F.start, F.end);
-      log.push(['payday-mid', await once(`pay:${now.ymd}`, () => send(DEV, 'payday', "Cass's pay day – halfway check", S.total ? `Halfway through the fortnight: ${money(S.total)} spent of ${money(S.budgetTotal)}.` : 'Halfway through the fortnight. Import a statement to see spending so far.'))]);
+      log.push(['payday-mid', await sendDue('payday', `pay:${now.ymd}`, DEV, "Cass's pay day – halfway check", S.total ? `Halfway through the fortnight: ${money(S.total)} spent of ${money(S.budgetTotal)}.` : 'Halfway through the fortnight. Import a statement to see spending so far.')]);
     }
   }
-  // 3. Weekly summary (Sunday 6pm)
-  if ((now.weekday.startsWith('Sun') && now.hour === 18) || force === 'weekly') {
+  // 3. Weekly summary (each phone's day and time, default Sunday 6pm)
+  {
     const S = spend(H, TX, F.start, F.end); const left = F.end - today;
-    log.push(['weekly', await once(`weekly:${now.ymd}`, () => send(DEV, 'weekly', 'Weekly budget summary', S.total ? `${money(S.total)} spent of ${money(S.budgetTotal)} this fortnight, ${left} day${left === 1 ? '' : 's'} to go.` : `${left} days left this fortnight. Import a statement to track spending.`))]);
+    log.push(['weekly', await sendDue('weekly', `weekly:${now.ymd}`, DEV, 'Weekly budget summary', S.total ? `${money(S.total)} spent of ${money(S.budgetTotal)} this fortnight, ${left} day${left === 1 ? '' : 's'} to go.` : `${left} days left this fortnight. Import a statement to track spending.`)]);
   }
-  // 4. Over budget (any hour, once per section per fortnight)
+  // 4. Over budget (any time, once per section per fortnight)
   {
     const S = spend(H, TX, F.start, F.end);
     for (const [sec, v] of Object.entries(S.by)) {
@@ -98,26 +110,28 @@ async function run(force) {
       log.push(['over', sec, await once(`over:${F.i}:${sec}`, () => send(DEV, 'over', `${sec} is over budget`, `${money(v)} spent this fortnight – ${money(v - b)} over the ${money(b)} budget.`, 'over-' + sec))]);
     }
   }
-  // 5. Pay-day transfers (8am) – to the phones of whoever is paid today
-  if (now.hour === 8 || force === 'transfers') {
+  // 5. Pay-day transfers – to the phones of whoever is paid today, at their chosen time
+  {
     const dayInFn = today - F.start; const who = dayInFn === 0 ? 'Jacob' : dayInFn === 7 ? 'Cass' : (force === 'transfers' ? 'Jacob' : null);
     const rows = (H.split && H.split.rows) || [];
     if (who && rows.length) {
       const lines = rows.filter(r => !r.left).map(r => ({ a: r.a.replace(' account', ''), v: who === 'Jacob' ? r.j : r.c })).filter(x => x.v > 0);
       const mine = DEV.filter(d => (d.name || '').toLowerCase() === who.toLowerCase() || (d.email || '').toLowerCase().includes(who.toLowerCase()));
-      if (lines.length) log.push(['transfers', who, await once(`transfers:${now.ymd}`, () => send(mine, 'transfers', `${who}'s pay day – transfers to do`, lines.map(l => `${money(l.v)} → ${l.a}`).join(', ') + '. Tick them off in Tally.', 'transfers'))]);
+      if (lines.length) log.push(['transfers', who, await sendDue('transfers', `transfers:${now.ymd}`, mine, `${who}'s pay day – transfers to do`, lines.map(l => `${money(l.v)} → ${l.a}`).join(', ') + '. Tick them off in Tally.', 'transfers')]);
     }
   }
-  // 6. Car reminders (8am) – 7 days before something is due
-  if (now.hour === 8 || force === 'car') {
+  // 6. Car reminders – each phone's chosen days before and time (default 7 days, 8am)
+  {
     const C = H.car; if (C && Array.isArray(C.items)) {
       const kmYear = +C.kmYear || 7500; const odo = (+C.odo || 0) + Math.max(0, today - dnum(C.odoDate || now.ymd)) * kmYear / 365;
+      const groups = byDays('car', 7, 60);
       for (const it of C.items) {
         const dates = [];
         if (it.everyMo && it.lastDate) dates.push(addMonths(dnum(it.lastDate), it.everyMo));
         if (it.everyKm && it.lastKm !== '' && it.lastKm != null) dates.push(today + Math.round(((+it.lastKm + it.everyKm) - odo) / (kmYear / 365)));
         if (!dates.length) continue; const due = Math.min(...dates);
-        if (due - today === 7 || (force === 'car' && due - today <= 7)) log.push(['car', it.name, await once(`car:${it.id}:${ymdOf(due)}`, () => send(DEV, 'car', `Car: ${it.name} due soon`, `${C.name || 'The car'} – ${it.name} is due around ${niceDay(due)}.`, 'car-' + it.id))]);
+        for (const [n, devs] of Object.entries(groups)) if (due - today === +n || (force === 'car' && due - today <= +n))
+          log.push(['car', it.name, await sendDue('car', `car:${it.id}:${ymdOf(due)}`, devs, `Car: ${it.name} due soon`, `${C.name || 'The car'} – ${it.name} is due around ${niceDay(due)}.`, 'car-' + it.id)]);
       }
     }
   }
